@@ -81,4 +81,4 @@ def main(page: ft.Page):
     ], alignment=ft.MainAxisAlignment.CENTER, spacing=5, scroll=ft.ScrollMode.AUTO))
     page.update()
 
-ft.run(main)
+ft.app(target=main)
