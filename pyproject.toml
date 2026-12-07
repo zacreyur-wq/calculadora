@@ -3,6 +3,13 @@ name = "calculadora"
 version = "1.0.0"
 dependencies = ["flet==0.28.3"]
 
+[tool.flet]
+product = "Calculadora Cientifica"
+company = "Márquez"
+
+[tool.flet.app]
+icon = "assets/icon.png"
+
 [tool.flet.splash]
-color = "#1a1a2e"        # que la splash no sea negra, sino del color de tu app
+color = "#1a1a2e"
 dark_color = "#1a1a2e"
