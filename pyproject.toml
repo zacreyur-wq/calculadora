@@ -1,4 +1,8 @@
 [project]
 name = "calculadora"
 version = "1.0.0"
-dependencies = ["flet"]
+dependencies = ["flet==0.28.3"]
+
+[tool.flet.splash]
+color = "#1a1a2e"        # que la splash no sea negra, sino del color de tu app
+dark_color = "#1a1a2e"
