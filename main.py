@@ -107,4 +107,4 @@ def main(page: ft.Page):
         ], alignment="center", spacing=5)
     )
 
-ft.app(target=main)
+ft.run(main)
