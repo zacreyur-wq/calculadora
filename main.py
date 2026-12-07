@@ -15,85 +15,70 @@ def main(page: ft.Page):
 
     linea = ft.Text(value="", size=18, color="#a0a0a0", text_align=ft.TextAlign.RIGHT)
     display = ft.TextField(
-        value="0", text_align=ft.TextAlign.RIGHT, text_size=42,
-        color="white", bgcolor="#16213e", border_color="#e94560", read_only=True,
+        value="0", text_align=ft.TextAlign.RIGHT,
+        text_style=ft.TextStyle(size=42, color="white"),
+        bgcolor="#16213e", border_color="#e94560", read_only=True,
     )
 
-    def calcular_con_decimales(exp_original):
+    def calcular(exp_original):
         exp = exp_original.replace("x", "*").replace("÷", "/").replace("^", "**").replace("π", "pi").replace("%", "/100")
         exp = re.sub(r'(\d+)!', r'math.factorial(\1)', exp)
-        if not any(f in exp for f in ["sin", "cos", "tan", "sqrt", "log", "ln", "factorial", "asin", "acos", "atan"]):
+        if not any(f in exp for f in ["sin", "cos", "tan", "sqrt", "log", "ln", "factorial"]):
             exp_dec = re.sub(r'(\d+\.?\d*)', r'Decimal("\1")', exp)
-            resultado = eval(exp_dec, {"__builtins__": None}, {"Decimal": Decimal})
-            return str(resultado.normalize())
+            return str(eval(exp_dec, {"__builtins__": None}, {"Decimal": Decimal}).normalize())
         else:
-            resultado = eval(exp, {"__builtins__": None}, {
+            res = eval(exp, {"__builtins__": None}, {
                 "sin": lambda x: math.sin(math.radians(x)),
                 "cos": lambda x: math.cos(math.radians(x)),
                 "tan": lambda x: math.tan(math.radians(x)),
                 "asin": lambda x: math.degrees(math.asin(x)),
                 "acos": lambda x: math.degrees(math.acos(x)),
                 "atan": lambda x: math.degrees(math.atan(x)),
-                "sqrt": math.sqrt,
-                "log": math.log10,
-                "ln": math.log,
-                "pi": math.pi,
-                "e": math.e,
-                "math": math,
-                "abs": abs,
+                "sqrt": math.sqrt, "log": math.log10, "ln": math.log,
+                "pi": math.pi, "e": math.e, "math": math, "abs": abs,
             })
-            d = Decimal(str(resultado)).quantize(Decimal("0.00000001")).normalize()
-            return str(d)
+            return str(Decimal(str(res)).quantize(Decimal("0.00000001")).normalize())
 
     def click(e):
         btn = e.control.data
         if btn == "C":
-            display.value = "0"
-            linea.value = ""
+            display.value = "0"; linea.value = ""
         elif btn == "⌫":
             display.value = display.value[:-1] if len(display.value) > 1 else "0"
         elif btn == "=":
             try:
-                exp_original = display.value
-                res = calcular_con_decimales(exp_original)
-                linea.value = exp_original + " ="
-                display.value = res
-            except Exception:
-                display.value = "Error"
+                exp_o = display.value
+                res = calcular(exp_o)
+                linea.value = exp_o + " ="; display.value = res
+            except: display.value = "Error"
         elif btn == "1/x":
             try:
                 v = Decimal(display.value) if display.value not in ["Error", "0"] else Decimal("0")
                 display.value = str((Decimal("1") / v).normalize())
-            except:
-                display.value = "Error"
+            except: display.value = "Error"
         else:
             if display.value == "0" or display.value == "Error":
                 display.value = btn
-            else:
-                display.value += btn
+            else: display.value += btn
         page.update()
 
     def boton(texto, color="#0f3460"):
         return ft.ElevatedButton(
-            text=texto, data=texto, on_click=click,
-            width=80, height=55, bgcolor=color, color="white",
-            style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=15)),
+            text=texto, data=texto, on_click=click, width=80, height=55,
+            style=ft.ButtonStyle(bgcolor=color, color="white", shape=ft.RoundedRectangleBorder(radius=15)),
         )
 
-    page.add(
-        ft.Column([
-            linea,
-            display,
-            ft.Row([boton("C", "#e94560"), boton("⌫", "#e94560"), boton("%", "#533483"), boton("÷", "#533483")], alignment=ft.MainAxisAlignment.CENTER),
-            ft.Row([boton("7"), boton("8"), boton("9"), boton("x", "#533483")], alignment=ft.MainAxisAlignment.CENTER),
-            ft.Row([boton("4"), boton("5"), boton("6"), boton("-", "#533483")], alignment=ft.MainAxisAlignment.CENTER),
-            ft.Row([boton("1"), boton("2"), boton("3"), boton("+", "#533483")], alignment=ft.MainAxisAlignment.CENTER),
-            ft.Row([boton("0"), boton("."), boton("π", "#533483"), boton("=", "#e94560")], alignment=ft.MainAxisAlignment.CENTER),
-            ft.Row([boton("sin("), boton("cos("), boton("tan("), boton("^")], alignment=ft.MainAxisAlignment.CENTER),
-            ft.Row([boton("sqrt("), boton("log("), boton("ln("), boton("!")], alignment=ft.MainAxisAlignment.CENTER),
-            ft.Row([boton("("), boton(")"), boton("e"), boton("1/x")], alignment=ft.MainAxisAlignment.CENTER),
-        ], alignment=ft.MainAxisAlignment.CENTER, spacing=5, scroll=ft.ScrollMode.AUTO)
-    )
+    page.add(ft.Column([
+        linea, display,
+        ft.Row([boton("C", "#e94560"), boton("⌫", "#e94560"), boton("%", "#533483"), boton("÷", "#533483")], alignment=ft.MainAxisAlignment.CENTER),
+        ft.Row([boton("7"), boton("8"), boton("9"), boton("x", "#533483")], alignment=ft.MainAxisAlignment.CENTER),
+        ft.Row([boton("4"), boton("5"), boton("6"), boton("-", "#533483")], alignment=ft.MainAxisAlignment.CENTER),
+        ft.Row([boton("1"), boton("2"), boton("3"), boton("+", "#533483")], alignment=ft.MainAxisAlignment.CENTER),
+        ft.Row([boton("0"), boton("."), boton("π", "#533483"), boton("=", "#e94560")], alignment=ft.MainAxisAlignment.CENTER),
+        ft.Row([boton("sin("), boton("cos("), boton("tan("), boton("^")], alignment=ft.MainAxisAlignment.CENTER),
+        ft.Row([boton("sqrt("), boton("log("), boton("ln("), boton("!")], alignment=ft.MainAxisAlignment.CENTER),
+        ft.Row([boton("("), boton(")"), boton("e"), boton("1/x")], alignment=ft.MainAxisAlignment.CENTER),
+    ], alignment=ft.MainAxisAlignment.CENTER, spacing=5, scroll=ft.ScrollMode.AUTO))
     page.update()
 
 ft.run(main)
