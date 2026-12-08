@@ -19,8 +19,8 @@ jobs:
       - name: Instalar Flet
         run: pip install flet
 
-      - name: Compilar APK con Flet
-        run: flet build apk -vv
+      - name: Compilar APK con Flet (Aceptar todo automaticamente)
+        run: flet build apk --yes -vv
 
       - name: Subir APK
         uses: actions/upload-artifact@v4
