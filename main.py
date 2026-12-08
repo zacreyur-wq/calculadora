@@ -13,10 +13,10 @@ def main(page: ft.Page):
     page.vertical_alignment = ft.MainAxisAlignment.CENTER
     page.padding = 10
 
-    # --- HISTORIAL Y PANTALLA ---
-    # Hacemos el historial más grande y visible
+    # Historial visible
     linea_text = ft.Text(value="", size=22, color="#e0e0e0", text_align=ft.TextAlign.RIGHT)
 
+    # Display principal transparente dentro del contenedor rojo
     display = ft.TextField(
         value="0", text_align=ft.TextAlign.RIGHT,
         text_style=ft.TextStyle(size=38, color="white"),
@@ -112,10 +112,11 @@ def main(page: ft.Page):
                 display.value += btn
         
         ajustar_tamano_display()
-        page.update()
+        # page.update() ya no es necesario en Flet 1.0, se actualiza automáticamente
 
+    # Botón actualizado a ft.Button (antes ElevatedButton)
     def boton(texto, color="#0f3460"):
-        return ft.ElevatedButton(
+        return ft.Button(
             content=ft.Text(texto, color="white", size=16),
             data=texto,
             on_click=click,
@@ -127,13 +128,12 @@ def main(page: ft.Page):
             ),
         )
 
-    # === DISEÑO VERTICAL ===
+    # === DISEÑO VERTICAL (4 Columnas) ===
     def diseno_vertical():
         page.controls.clear()
         display_container.height = 130 
         ajustar_tamano_display()
 
-        # El uso de SPACE_EVENLY aquí empuja los botones para que llenen la pantalla
         grid = ft.Column(
             [
                 ft.Row([boton("C", "#e94560"), boton("⌫", "#e94560"), boton("%", "#533483"), boton("÷", "#533483")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
@@ -151,8 +151,8 @@ def main(page: ft.Page):
         )
 
         page.add(
-            ft.SafeArea( # Protege el contenido de la barra de estado superior
-                ft.Column(
+            ft.SafeArea(
+                content=ft.Column(
                     [display_container, grid],
                     alignment=ft.MainAxisAlignment.START,
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -162,9 +162,8 @@ def main(page: ft.Page):
                 expand=True
             )
         )
-        page.update()
 
-    # === DISEÑO HORIZONTAL ===
+    # === DISEÑO HORIZONTAL (8 Columnas) ===
     def diseno_horizontal():
         page.controls.clear()
         display_container.height = 80 
@@ -191,7 +190,7 @@ def main(page: ft.Page):
 
         page.add(
             ft.SafeArea(
-                ft.Column(
+                content=ft.Column(
                     [display_container, grid],
                     alignment=ft.MainAxisAlignment.START,
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -201,11 +200,9 @@ def main(page: ft.Page):
                 expand=True
             )
         )
-        page.update()
 
     en_horizontal = None
 
-    # Escuchador de pantalla mejorado usando window.width
     def al_redimensionar(e):
         nonlocal en_horizontal
         w = page.window.width or page.width
@@ -229,4 +226,5 @@ def main(page: ft.Page):
     else:
         diseno_vertical()
 
-ft.app(target=main)
+# Punto de entrada actualizado a ft.run()
+ft.run(main)
