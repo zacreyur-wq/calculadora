@@ -1,11 +1,13 @@
 [project]
 name = "calculadora"
 version = "1.0.0"
-dependencies = ["flet==0.28.3"]
+description = "Calculadora Científica"
+authors = [{name = "Márquez"}]
+dependencies = ["flet"]
 
 [tool.flet]
 product = "Calculadora Cientifica"
-company = "Márquez"
+org = "com.tuorg"
 
 [tool.flet.app]
 icon = "assets/icon.png"
