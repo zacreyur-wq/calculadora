@@ -13,8 +13,8 @@ def main(page: ft.Page):
     page.vertical_alignment = ft.MainAxisAlignment.CENTER
     page.padding = 10
 
-    # --- ELEMENTOS VISUALES ---
-    linea_text = ft.Text(value="", size=20, color="#a0a0a0", text_align=ft.TextAlign.RIGHT)
+    # --- HISTORIAL Y PANTALLA ---
+    linea_text = ft.Text(value="", size=18, color="#a0a0a0", text_align=ft.TextAlign.RIGHT)
     linea_container = ft.Container(
         content=linea_text,
         alignment=ft.alignment.center_right,
@@ -22,25 +22,22 @@ def main(page: ft.Page):
         width=float("inf"),
     )
 
-    # Base del texto más pequeña (36 en lugar de 48)
+    # La pantalla principal (multiline=False evita que el texto se rompa)
     display = ft.TextField(
         value="0", text_align=ft.TextAlign.RIGHT,
         text_style=ft.TextStyle(size=36, color="white"),
         bgcolor="#16213e", border_color="#e94560", read_only=True,
-        multiline=False,
+        multiline=False, 
         border_radius=10,
     )
 
     def ajustar_tamano_display():
         largo = len(display.value)
-        es_horizontal = page.width > page.height
-        # Tamaño base más contenido: 36 en vertical, 28 en horizontal
-        base_size = 28 if es_horizontal else 36
-        
-        if largo > 22: display.text_style.size = base_size - 14
-        elif largo > 16: display.text_style.size = base_size - 10
-        elif largo > 12: display.text_style.size = base_size - 6
-        else: display.text_style.size = base_size
+        # Ajustamos el tamaño de la letra si el número es muy largo
+        if largo > 20: display.text_style.size = 20
+        elif largo > 15: display.text_style.size = 26
+        elif largo > 10: display.text_style.size = 32
+        else: display.text_style.size = 36
 
     def formatear_decimal(res):
         s = format(res, 'f')
@@ -106,23 +103,24 @@ def main(page: ft.Page):
         ajustar_tamano_display()
         page.update()
 
-    def boton(texto, color="#0f3460", alto=60):
+    # --- BOTÓN CON TAMAÑO FIJO (No se estira nunca) ---
+    def boton(texto, color="#0f3460"):
         return ft.ElevatedButton(
             content=ft.Text(texto, color="white", size=16),
             data=texto,
             on_click=click,
-            expand=True,
-            height=alto,
+            width=75,      # Ancho exacto
+            height=60,     # Alto exacto
             style=ft.ButtonStyle(
                 bgcolor=color,
                 shape=ft.RoundedRectangleBorder(radius=15),
             ),
         )
 
-    # === DISEÑO VERTICAL ===
+    # === DISEÑO VERTICAL (4 Columnas) ===
     def diseno_vertical():
         page.controls.clear()
-        display.height = 140 # Mantiene el rectángulo grande
+        display.height = 140 # Rectángulo Grande
         ajustar_tamano_display()
 
         page.add(
@@ -130,14 +128,14 @@ def main(page: ft.Page):
                 [
                     linea_container,
                     display,
-                    ft.Row([boton("C", "#e94560"), boton("⌫", "#e94560"), boton("%", "#533483"), boton("÷", "#533483")], spacing=8),
-                    ft.Row([boton("7"), boton("8"), boton("9"), boton("x", "#533483")], spacing=8),
-                    ft.Row([boton("4"), boton("5"), boton("6"), boton("-", "#533483")], spacing=8),
-                    ft.Row([boton("1"), boton("2"), boton("3"), boton("+", "#533483")], spacing=8),
-                    ft.Row([boton("0"), boton("."), boton("π", "#533483"), boton("=", "#e94560")], spacing=8),
-                    ft.Row([boton("sin("), boton("cos("), boton("tan("), boton("^")], spacing=8),
-                    ft.Row([boton("sqrt("), boton("log("), boton("ln("), boton("!")], spacing=8),
-                    ft.Row([boton("("), boton(")"), boton("e"), boton("1/x")], spacing=8),
+                    ft.Row([boton("C", "#e94560"), boton("⌫", "#e94560"), boton("%", "#533483"), boton("÷", "#533483")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
+                    ft.Row([boton("7"), boton("8"), boton("9"), boton("x", "#533483")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
+                    ft.Row([boton("4"), boton("5"), boton("6"), boton("-", "#533483")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
+                    ft.Row([boton("1"), boton("2"), boton("3"), boton("+", "#533483")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
+                    ft.Row([boton("0"), boton("."), boton("π", "#533483"), boton("=", "#e94560")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
+                    ft.Row([boton("sin("), boton("cos("), boton("tan("), boton("^")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
+                    ft.Row([boton("sqrt("), boton("log("), boton("ln("), boton("!")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
+                    ft.Row([boton("("), boton(")"), boton("e"), boton("1/x")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
                 ],
                 alignment=ft.MainAxisAlignment.SPACE_EVENLY,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -146,28 +144,29 @@ def main(page: ft.Page):
         )
         page.update()
 
-    # === DISEÑO HORIZONTAL ===
+    # === DISEÑO HORIZONTAL (8 Columnas, mismos botones) ===
     def diseno_horizontal():
         page.controls.clear()
-        display.height = 70 
+        display.height = 80 # Más bajito para que quepan las filas
         ajustar_tamano_display()
 
+        # Agrupamos los mismos 32 botones en filas de 8
         page.add(
             ft.Column(
                 [
                     linea_container,
                     display,
-                    ft.Row([boton("C", "#e94560", 45), boton("⌫", "#e94560", 45), boton("%", "#533483", 45), boton("÷", "#533483", 45), 
-                            boton("sin(", alto=45), boton("cos(", alto=45), boton("tan(", alto=45), boton("^", alto=45)], spacing=6),
+                    ft.Row([boton("C", "#e94560"), boton("⌫", "#e94560"), boton("%", "#533483"), boton("÷", "#533483"), 
+                            boton("sin("), boton("cos("), boton("tan("), boton("^")], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
                     
-                    ft.Row([boton("7", alto=45), boton("8", alto=45), boton("9", alto=45), boton("x", "#533483", 45), 
-                            boton("sqrt(", alto=45), boton("log(", alto=45), boton("ln(", alto=45), boton("!", alto=45)], spacing=6),
+                    ft.Row([boton("7"), boton("8"), boton("9"), boton("x", "#533483"), 
+                            boton("sqrt("), boton("log("), boton("ln("), boton("!")], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
                     
-                    ft.Row([boton("4", alto=45), boton("5", alto=45), boton("6", alto=45), boton("-", "#533483", 45), 
-                            boton("(", alto=45), boton(")", alto=45), boton("e", alto=45), boton("1/x", alto=45)], spacing=6),
+                    ft.Row([boton("4"), boton("5"), boton("6"), boton("-", "#533483"), 
+                            boton("("), boton(")"), boton("e"), boton("1/x")], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
                     
-                    ft.Row([boton("1", alto=45), boton("2", alto=45), boton("3", alto=45), boton("+", "#533483", 45), 
-                            boton("0", alto=45), boton(".", alto=45), boton("π", "#533483", 45), boton("=", "#e94560", 45)], spacing=6),
+                    ft.Row([boton("1"), boton("2"), boton("3"), boton("+", "#533483"), 
+                            boton("0"), boton("."), boton("π", "#533483"), boton("=", "#e94560")], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
                 ],
                 alignment=ft.MainAxisAlignment.SPACE_EVENLY,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
