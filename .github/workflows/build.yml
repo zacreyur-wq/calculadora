@@ -8,28 +8,23 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Descargar codigo
+        uses: actions/checkout@v4
 
       - name: Configurar Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Configurar Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.27.0' # Versión estable compatible con Flet 1.x
-          channel: 'stable'
-
       - name: Instalar Flet
         run: pip install flet
 
-      - name: Compilar APK
+      - name: Compilar APK con Flet
         run: flet build apk -vv
 
       - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
           name: calculadora-apk
-          # Usamos el comodín *.apk por si Flet 1.x cambia el nombre del archivo final
-          path: build/apk/*.apk 
+          path: build/apk/*.apk
+          if-no-files-found: error
