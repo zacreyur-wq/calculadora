@@ -25,19 +25,21 @@ def main(page: ft.Page):
     sonido_clic = fta.Audio(src="https://actions.google.com/sounds/v1/ui/button_click.ogg", autoplay=False)
     page.services.append(sonido_clic)
     
-    # --- SELECTOR DE ARCHIVOS (ACEPTA CUALQUIER FORMATO) ---
+    # --- SELECTOR DE ARCHIVOS ---
     def al_seleccionar_imagen(e: ft.FilePickerResultEvent):
         nonlocal imagen_fondo_b64, usar_fondo
         if e.files and len(e.files) > 0:
             try:
-                # Leemos los bytes de la imagen directamente
                 bytes_imagen = e.files[0].read()
-                # Codificamos a Base64 (Flet detectará el formato solito)
-                imagen_fondo_b64 = base64.b64encode(bytes_imagen).decode("utf-8")
-                usar_fondo = True
-                actualizar_interfaz()
+                if bytes_imagen:
+                    b64_str = base64.b64encode(bytes_imagen).decode("utf-8")
+                    # EL TRUCO ESTÁ AQUÍ: Agregar el prefijo de formato
+                    imagen_fondo_b64 = f"data:image/jpeg;base64,{b64_str}"
+                    usar_fondo = True
+                    actualizar_interfaz()
+                    page.open(ft.SnackBar(ft.Text("¡Imagen cargada!"), duration=2000))
             except Exception as ex:
-                print(f"Error al leer la imagen: {ex}")
+                page.open(ft.SnackBar(ft.Text(f"Error: {ex}"), duration=3000))
 
     file_picker = ft.FilePicker(on_result=al_seleccionar_imagen)
     page.services.append(file_picker)
@@ -255,20 +257,21 @@ def main(page: ft.Page):
         ajustar_tamano_display()
         page.bgcolor = "#121212" if modo_oscuro else "#F5F5F5"
 
-        # 9 COLUMNAS (4 filas x 9 botones = 36 botones)
+        # AQUÍ ESTÁ LA MAGIA: 9 columnas organizadas lógicamente.
+        # Columnas 1-4: Calculadora normal. Columnas 5-9: Científica.
         grid = ft.Column(
             [
-                ft.Row([boton("MC", "mem", 38, 11), boton("MR", "mem", 38, 11), boton("M+", "mem", 38, 11), boton("M-", "mem", 38, 11), 
-                        boton("C", "acc", 38), boton("⌫", "acc", 38), boton("%", "op", 38), boton("÷", "op", 38), boton("^", "cien", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
+                ft.Row([boton("C", "acc", 38), boton("⌫", "acc", 38), boton("%", "op", 38), boton("÷", "op", 38), 
+                        boton("MC", "mem", 38, 11), boton("MR", "mem", 38, 11), boton("M+", "mem", 38, 11), boton("M-", "mem", 38, 11), boton("^", "cien", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
                 
                 ft.Row([boton("7", alto=38), boton("8", alto=38), boton("9", alto=38), boton("x", "op", 38), 
-                        boton("4", alto=38), boton("5", alto=38), boton("6", alto=38), boton("-", "op", 38), boton("+", "op", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
+                        boton("sin(", "cien", 38), boton("cos(", "cien", 38), boton("tan(", "cien", 38), boton("√(", "cien", 38), boton("!", "cien", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
                 
-                ft.Row([boton("1", alto=38), boton("2", alto=38), boton("3", alto=38), boton("=", "acc", 38), 
-                        boton("0", alto=38), boton(".", alto=38), boton("π", "cien", 38), boton("(", "cien", 38), boton(")", "cien", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
+                ft.Row([boton("4", alto=38), boton("5", alto=38), boton("6", alto=38), boton("-", "op", 38), 
+                        boton("log(", "cien", 38), boton("ln(", "cien", 38), boton("(", "cien", 38), boton(")", "cien", 38), boton("e", "cien", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
                 
-                ft.Row([boton("sin(", "cien", 38), boton("cos(", "cien", 38), boton("tan(", "cien", 38), boton("√(", "cien", 38), 
-                        boton("log(", "cien", 38), boton("ln(", "cien", 38), boton("!", "cien", 38), boton("e", "cien", 38), boton("1/x", "cien", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
+                ft.Row([boton("1", alto=38), boton("2", alto=38), boton("3", alto=38), boton("+", "op", 38), 
+                        boton("0", alto=38), boton(".", alto=38), boton("π", "cien", 38), boton("=", "acc", 38), boton("1/x", "cien", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
             ],
             alignment=ft.MainAxisAlignment.SPACE_EVENLY,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -280,9 +283,9 @@ def main(page: ft.Page):
 
     def aplicar_fondo(columna):
         if usar_fondo and imagen_fondo_b64:
-            # Usamos src_base64, Flet detecta el formato (JPG, PNG, WEBP) automáticamente
             fondo = ft.Container(
-                content=ft.Image(src_base64=imagen_fondo_b64, fit=ft.ImageFit.COVER),
+                image_src=imagen_fondo_b64, # Usa la imagen completa con el prefijo
+                image_fit=ft.ImageFit.COVER,
                 expand=True
             )
             page.add(ft.Stack([fondo, ft.SafeArea(content=columna, expand=True)], expand=True))
