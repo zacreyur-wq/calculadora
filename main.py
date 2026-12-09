@@ -1,5 +1,4 @@
 import flet as ft
-import flet_audio as fta
 import math
 import re
 import base64
@@ -21,10 +20,6 @@ def main(page: ft.Page):
     usar_fondo = False
     en_horizontal = None
 
-    # --- CONFIGURACIÓN DEL AUDIO ---
-    sonido_clic = fta.Audio(src="https://actions.google.com/sounds/v1/ui/button_click.ogg", autoplay=False)
-    page.services.append(sonido_clic)
-    
     # --- SELECTOR DE ARCHIVOS ---
     def al_seleccionar_imagen(e: ft.FilePickerResultEvent):
         nonlocal imagen_fondo_b64, usar_fondo
@@ -32,12 +27,10 @@ def main(page: ft.Page):
             try:
                 bytes_imagen = e.files[0].read()
                 if bytes_imagen:
-                    b64_str = base64.b64encode(bytes_imagen).decode("utf-8")
-                    # EL TRUCO ESTÁ AQUÍ: Agregar el prefijo de formato
-                    imagen_fondo_b64 = f"data:image/jpeg;base64,{b64_str}"
+                    imagen_fondo_b64 = base64.b64encode(bytes_imagen).decode("utf-8")
                     usar_fondo = True
                     actualizar_interfaz()
-                    page.open(ft.SnackBar(ft.Text("¡Imagen cargada!"), duration=2000))
+                    page.open(ft.SnackBar(ft.Text("¡Fondo actualizado!"), duration=1500))
             except Exception as ex:
                 page.open(ft.SnackBar(ft.Text(f"Error: {ex}"), duration=3000))
 
@@ -49,6 +42,7 @@ def main(page: ft.Page):
         usar_fondo = False
         imagen_fondo_b64 = None
         actualizar_interfaz()
+        page.open(ft.SnackBar(ft.Text("Fondo restablecido al diseño de fábrica."), duration=1500))
 
     def alternar_modo(e):
         nonlocal modo_oscuro
@@ -73,13 +67,14 @@ def main(page: ft.Page):
         page.open(dlg)
 
     # --- LÓGICA DE LA CALCULADORA ---
-    linea_text = ft.Text(value="", size=20, text_align=ft.TextAlign.RIGHT)
+    linea_text = ft.Text(value="", size=18, text_align=ft.TextAlign.RIGHT)
     
     display = ft.TextField(
         value="0", text_align=ft.TextAlign.RIGHT,
-        text_style=ft.TextStyle(size=36),
+        text_style=ft.TextStyle(size=32),
         bgcolor="transparent", border=ft.InputBorder.NONE,
         content_padding=0, read_only=True, multiline=False, 
+        min_lines=1, max_lines=1,
     )
 
     def copiar_resultado(e):
@@ -125,7 +120,6 @@ def main(page: ft.Page):
             return str(res)
 
     def click(e):
-        sonido_clic.play()
         btn = e.control.data
         nonlocal memoria
         
@@ -177,9 +171,10 @@ def main(page: ft.Page):
             txt_color = "#FFFFFF" if tipo == "acc" else "#000000"
             
         if usar_fondo:
-            bg = ft.Colors.with_opacity(0.2, ft.Colors.BLACK) if tipo != "acc" else ft.Colors.with_opacity(0.5, ft.Colors.WHITE)
+            # Botones semitransparentes para que se vea la imagen de fondo
+            bg = ft.Colors.with_opacity(0.3, ft.Colors.BLACK) if tipo != "acc" else ft.Colors.with_opacity(0.8, ft.Colors.WHITE)
             txt_color = "#FFFFFF" if tipo != "acc" else "#000000"
-            borde = ft.BorderSide(1, ft.Colors.with_opacity(0.3, ft.Colors.WHITE))
+            borde = ft.BorderSide(1, ft.Colors.with_opacity(0.5, ft.Colors.WHITE))
         else:
             bg = colores[tipo]
             borde = None
@@ -200,15 +195,17 @@ def main(page: ft.Page):
         )
 
     icon_color = "white" if modo_oscuro else "black"
+    # El botón de borrar ahora es SIEMPRE visible y de color rojo si hay fondo, gris si no.
     barra_superior = ft.Row([
-        ft.IconButton(icon=ft.Icons.IMAGE, icon_color=icon_color, tooltip="Fondo", on_click=lambda _: file_picker.pick_files(allow_multiple=False, file_type=ft.FilePickerFileType.IMAGE)),
-        ft.IconButton(icon=ft.Icons.DELETE_OUTLINE, icon_color="red" if usar_fondo else "transparent", tooltip="Quitar fondo", on_click=quitar_fondo),
+        ft.IconButton(icon=ft.Icons.IMAGE, icon_color=icon_color, tooltip="Poner imagen de fondo", on_click=lambda _: file_picker.pick_files(allow_multiple=False, file_type=ft.FilePickerFileType.IMAGE)),
+        ft.IconButton(icon=ft.Icons.DELETE_OUTLINE, icon_color="red" if usar_fondo else "#888888", tooltip="Quitar imagen (Volver a diseño de fábrica)", on_click=quitar_fondo),
         ft.IconButton(icon=ft.Icons.HISTORY, icon_color=icon_color, tooltip="Historial", on_click=mostrar_historial),
         ft.IconButton(icon=ft.Icons.LIGHT_MODE if modo_oscuro else ft.Icons.DARK_MODE, icon_color=icon_color, tooltip="Modo", on_click=alternar_modo),
     ], alignment=ft.MainAxisAlignment.SPACE_AROUND)
 
     def obtener_display():
-        bg_display = ft.Colors.with_opacity(0.3, ft.Colors.BLACK) if usar_fondo else ("#1C1C1C" if modo_oscuro else "#FFFFFF")
+        # El display siempre un poco oscuro si hay fondo, para que el texto resalte
+        bg_display = ft.Colors.with_opacity(0.4, ft.Colors.BLACK) if usar_fondo else ("#1C1C1C" if modo_oscuro else "#FFFFFF")
         borde_display = ft.Colors.with_opacity(0.5, ft.Colors.WHITE) if usar_fondo else ("#FFFFFF" if modo_oscuro else "#000000")
         linea_text.color = "#A0A0A0" if modo_oscuro else "#666666"
         display.text_style.color = "#FFFFFF" if modo_oscuro or usar_fondo else "#000000"
@@ -233,11 +230,11 @@ def main(page: ft.Page):
         grid = ft.Column(
             [
                 ft.Row([boton("MC", "mem", 35, 12), boton("MR", "mem", 35, 12), boton("M+", "mem", 35, 12), boton("M-", "mem", 35, 12)], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
-                ft.Row([boton("C", "acc"), boton("⌫", "acc"), boton("%", "op"), boton("÷", "op")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
+                ft.Row([boton("C", "acc"), boton("⌫", "acc"), boton("=", "acc"), boton("÷", "op")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
                 ft.Row([boton("7"), boton("8"), boton("9"), boton("x", "op")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
                 ft.Row([boton("4"), boton("5"), boton("6"), boton("-", "op")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
                 ft.Row([boton("1"), boton("2"), boton("3"), boton("+", "op")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
-                ft.Row([boton("0"), boton("."), boton("π", "cien"), boton("=", "acc")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
+                ft.Row([boton("0"), boton("."), boton("π", "cien"), boton("%", "op")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
                 ft.Row([boton("sin(", "cien"), boton("cos(", "cien"), boton("tan(", "cien"), boton("^", "cien")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
                 ft.Row([boton("√(", "cien"), boton("log(", "cien"), boton("ln(", "cien"), boton("!", "cien")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
                 ft.Row([boton("(", "cien"), boton(")", "cien"), boton("e", "cien"), boton("1/x", "cien")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
@@ -253,15 +250,13 @@ def main(page: ft.Page):
     def diseno_horizontal():
         page.controls.clear()
         cont_display = obtener_display()
-        cont_display.height = 50 
+        cont_display.height = 65 
         ajustar_tamano_display()
         page.bgcolor = "#121212" if modo_oscuro else "#F5F5F5"
 
-        # AQUÍ ESTÁ LA MAGIA: 9 columnas organizadas lógicamente.
-        # Columnas 1-4: Calculadora normal. Columnas 5-9: Científica.
         grid = ft.Column(
             [
-                ft.Row([boton("C", "acc", 38), boton("⌫", "acc", 38), boton("%", "op", 38), boton("÷", "op", 38), 
+                ft.Row([boton("C", "acc", 38), boton("⌫", "acc", 38), boton("=", "acc", 38), boton("÷", "op", 38), 
                         boton("MC", "mem", 38, 11), boton("MR", "mem", 38, 11), boton("M+", "mem", 38, 11), boton("M-", "mem", 38, 11), boton("^", "cien", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
                 
                 ft.Row([boton("7", alto=38), boton("8", alto=38), boton("9", alto=38), boton("x", "op", 38), 
@@ -271,7 +266,7 @@ def main(page: ft.Page):
                         boton("log(", "cien", 38), boton("ln(", "cien", 38), boton("(", "cien", 38), boton(")", "cien", 38), boton("e", "cien", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
                 
                 ft.Row([boton("1", alto=38), boton("2", alto=38), boton("3", alto=38), boton("+", "op", 38), 
-                        boton("0", alto=38), boton(".", alto=38), boton("π", "cien", 38), boton("=", "acc", 38), boton("1/x", "cien", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
+                        boton("0", alto=38), boton(".", alto=38), boton("π", "cien", 38), boton("1/x", "cien", 38), boton("%", "op", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
             ],
             alignment=ft.MainAxisAlignment.SPACE_EVENLY,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -283,12 +278,14 @@ def main(page: ft.Page):
 
     def aplicar_fondo(columna):
         if usar_fondo and imagen_fondo_b64:
-            fondo = ft.Container(
-                image_src=imagen_fondo_b64, # Usa la imagen completa con el prefijo
-                image_fit=ft.ImageFit.COVER,
-                expand=True
-            )
-            page.add(ft.Stack([fondo, ft.SafeArea(content=columna, expand=True)], expand=True))
+            # 1. La imagen real
+            fondo_img = ft.Image(src_base64=imagen_fondo_b64, fit=ft.ImageFit.COVER, expand=True)
+            
+            # 2. El filtro oscuro/suavizado para que resalten los botones y textos
+            filtro = ft.Container(bgcolor=ft.Colors.with_opacity(0.5, "#000000"), expand=True)
+            
+            # 3. Juntamos todo
+            page.add(ft.Stack([fondo_img, filtro, ft.SafeArea(content=columna, expand=True)], expand=True))
         else:
             page.add(ft.SafeArea(content=columna, expand=True))
         page.update()
