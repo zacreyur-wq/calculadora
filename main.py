@@ -1,5 +1,5 @@
 import flet as ft
-import flet_audio as fta  # <-- Nueva librería de audio
+import flet_audio as fta
 import math
 import re
 import base64
@@ -23,7 +23,7 @@ def main(page: ft.Page):
 
     # --- CONFIGURACIÓN DEL AUDIO ---
     sonido_clic = fta.Audio(src="https://actions.google.com/sounds/v1/ui/button_click.ogg", autoplay=False)
-    page.services.append(sonido_clic) # En Flet 1.0, se añade a services
+    page.services.append(sonido_clic)
     
     # --- SELECTOR DE ARCHIVOS ---
     def al_seleccionar_imagen(e: ft.FilePickerResultEvent):
@@ -118,7 +118,7 @@ def main(page: ft.Page):
             return str(res)
 
     def click(e):
-        sonido_clic.play() # <-- Reproducir sonido
+        sonido_clic.play()
         btn = e.control.data
         nonlocal memoria
         
@@ -143,7 +143,6 @@ def main(page: ft.Page):
                 display.value = formatear_decimal(res)
             except Exception:
                 display.value = "Error"
-        # --- Lógica de Memoria ---
         elif btn == "MC":
             memoria = Decimal("0")
         elif btn == "MR":
@@ -173,7 +172,8 @@ def main(page: ft.Page):
         if usar_fondo:
             bg = ft.Colors.with_opacity(0.2, ft.Colors.BLACK) if tipo != "acc" else ft.Colors.with_opacity(0.5, ft.Colors.WHITE)
             txt_color = "#FFFFFF" if tipo != "acc" else "#000000"
-            borde = ft.border.all(1, ft.Colors.with_opacity(0.3, ft.Colors.WHITE))
+            # Corregido para Flet 1.x: ft.BorderSide en lugar de ft.border.all
+            borde = ft.BorderSide(1, ft.Colors.with_opacity(0.3, ft.Colors.WHITE))
         else:
             bg = colores[tipo]
             borde = None
@@ -185,7 +185,10 @@ def main(page: ft.Page):
             content=ft.Text(texto, color=txt, size=size, no_wrap=True, text_align=ft.TextAlign.CENTER),
             data=texto, on_click=click, width=75, height=alto,
             style=ft.ButtonStyle(
-                bgcolor=bg, shape=ft.RoundedRectangleBorder(radius=15), padding=0, border=borde,
+                bgcolor=bg, 
+                shape=ft.RoundedRectangleBorder(radius=15), 
+                padding=0, 
+                side=borde, # Corregido para Flet 1.x: side en lugar de border
                 overlay_color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE) 
             ),
         )
@@ -248,7 +251,6 @@ def main(page: ft.Page):
         ajustar_tamano_display()
         page.bgcolor = "#121212" if modo_oscuro else "#F5F5F5"
 
-        # Diseño corregido y equilibrado de 5 filas para horizontal
         grid = ft.Column(
             [
                 ft.Row([boton("MC", "mem", 40, 11), boton("MR", "mem", 40, 11), boton("M+", "mem", 40, 11), boton("M-", "mem", 40, 11), boton("sin(", "cien", 40), boton("cos(", "cien", 40), boton("tan(", "cien", 40), boton("^", "cien", 40)], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
