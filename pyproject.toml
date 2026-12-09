@@ -1,17 +1,10 @@
 [project]
 name = "calculadora"
 version = "1.0.0"
-description = "Calculadora Científica"
+description = "Calculadora Cientifica"
 authors = [{name = "Márquez"}]
-dependencies = ["flet"]
+dependencies = ["flet", "flet-audio"]
 
 [tool.flet]
 product = "Calculadora Cientifica"
-org = "com.tuorg"
-
-[tool.flet.app]
-icon = "assets/icon.png"
-
-[tool.flet.splash]
-color = "#1a1a2e"
-dark_color = "#1a1a2e"
+org = "com.zacreyur.calculadora"
