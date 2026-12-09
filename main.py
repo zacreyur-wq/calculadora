@@ -25,7 +25,7 @@ def main(page: ft.Page):
     sonido_clic = fta.Audio(src="https://actions.google.com/sounds/v1/ui/button_click.ogg", autoplay=False)
     page.services.append(sonido_clic)
     
-    # --- SELECTOR DE ARCHIVOS ---
+    # --- SELECTOR DE ARCHIVOS (CORREGIDO) ---
     def al_seleccionar_imagen(e: ft.FilePickerResultEvent):
         nonlocal imagen_fondo_b64, usar_fondo
         if e.files and len(e.files) > 0:
@@ -35,7 +35,7 @@ def main(page: ft.Page):
                 actualizar_interfaz()
 
     file_picker = ft.FilePicker(on_result=al_seleccionar_imagen)
-    page.overlay.append(file_picker)
+    page.services.append(file_picker)  # <--- AQUÍ ESTÁ LA CORRECCIÓN
 
     def quitar_fondo(e):
         nonlocal usar_fondo, imagen_fondo_b64
@@ -172,7 +172,6 @@ def main(page: ft.Page):
         if usar_fondo:
             bg = ft.Colors.with_opacity(0.2, ft.Colors.BLACK) if tipo != "acc" else ft.Colors.with_opacity(0.5, ft.Colors.WHITE)
             txt_color = "#FFFFFF" if tipo != "acc" else "#000000"
-            # Corregido para Flet 1.x: ft.BorderSide en lugar de ft.border.all
             borde = ft.BorderSide(1, ft.Colors.with_opacity(0.3, ft.Colors.WHITE))
         else:
             bg = colores[tipo]
@@ -188,7 +187,7 @@ def main(page: ft.Page):
                 bgcolor=bg, 
                 shape=ft.RoundedRectangleBorder(radius=15), 
                 padding=0, 
-                side=borde, # Corregido para Flet 1.x: side en lugar de border
+                side=borde,
                 overlay_color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE) 
             ),
         )
