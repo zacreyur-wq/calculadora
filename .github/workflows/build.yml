@@ -16,10 +16,10 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Instalar Flet
-        run: pip install flet
+      - name: Instalar Flet y extensiones
+        run: pip install flet flet-audio
 
-      - name: Compilar APK con Flet (Aceptar todo automaticamente)
+      - name: Compilar APK con Flet
         run: flet build apk --yes -vv
 
       - name: Subir APK
