@@ -1,4 +1,5 @@
 import flet as ft
+import flet_audio as fta  # <-- Nueva librería de audio
 import math
 import re
 import base64
@@ -20,11 +21,11 @@ def main(page: ft.Page):
     usar_fondo = False
     en_horizontal = None
 
-    # Audio para el clic
-    sonido_clic = ft.Audio(src="https://actions.google.com/sounds/v1/ui/button_click.ogg", autoplay=False)
-    page.overlay.append(sonido_clic)
+    # --- CONFIGURACIÓN DEL AUDIO ---
+    sonido_clic = fta.Audio(src="https://actions.google.com/sounds/v1/ui/button_click.ogg", autoplay=False)
+    page.services.append(sonido_clic) # En Flet 1.0, se añade a services
     
-    # Selector de archivos
+    # --- SELECTOR DE ARCHIVOS ---
     def al_seleccionar_imagen(e: ft.FilePickerResultEvent):
         nonlocal imagen_fondo_b64, usar_fondo
         if e.files and len(e.files) > 0:
@@ -117,7 +118,7 @@ def main(page: ft.Page):
             return str(res)
 
     def click(e):
-        sonido_clic.play() # Sonido
+        sonido_clic.play() # <-- Reproducir sonido
         btn = e.control.data
         nonlocal memoria
         
@@ -185,11 +186,10 @@ def main(page: ft.Page):
             data=texto, on_click=click, width=75, height=alto,
             style=ft.ButtonStyle(
                 bgcolor=bg, shape=ft.RoundedRectangleBorder(radius=15), padding=0, border=borde,
-                overlay_color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE) # Animación al presionar
+                overlay_color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE) 
             ),
         )
 
-    # Botones de utilidad superior
     icon_color = "white" if modo_oscuro else "black"
     barra_superior = ft.Row([
         ft.IconButton(icon=ft.Icons.IMAGE, icon_color=icon_color, tooltip="Fondo", on_click=lambda _: file_picker.pick_files(allow_multiple=False, file_type=ft.FilePickerFileType.IMAGE)),
@@ -223,7 +223,6 @@ def main(page: ft.Page):
 
         grid = ft.Column(
             [
-                # Fila de Memoria
                 ft.Row([boton("MC", "mem", 35, 12), boton("MR", "mem", 35, 12), boton("M+", "mem", 35, 12), boton("M-", "mem", 35, 12)], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
                 ft.Row([boton("C", "acc"), boton("⌫", "acc"), boton("%", "op"), boton("÷", "op")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
                 ft.Row([boton("7"), boton("8"), boton("9"), boton("x", "op")], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
@@ -249,25 +248,13 @@ def main(page: ft.Page):
         ajustar_tamano_display()
         page.bgcolor = "#121212" if modo_oscuro else "#F5F5F5"
 
+        # Diseño corregido y equilibrado de 5 filas para horizontal
         grid = ft.Column(
             [
                 ft.Row([boton("MC", "mem", 40, 11), boton("MR", "mem", 40, 11), boton("M+", "mem", 40, 11), boton("M-", "mem", 40, 11), boton("sin(", "cien", 40), boton("cos(", "cien", 40), boton("tan(", "cien", 40), boton("^", "cien", 40)], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
                 ft.Row([boton("C", "acc", 45), boton("⌫", "acc", 45), boton("%", "op", 45), boton("÷", "op", 45), boton("√(", "cien", 45), boton("log(", "cien", 45), boton("ln(", "cien", 45), boton("!", "cien", 45)], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
                 ft.Row([boton("7", alto=45), boton("8", alto=45), boton("9", alto=45), boton("x", "op", 45), boton("(", "cien", 45), boton(")", "cien", 45), boton("e", "cien", 45), boton("1/x", "cien", 45)], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
                 ft.Row([boton("4", alto=45), boton("5", alto=45), boton("6", alto=45), boton("-", "op", 45), boton("1", alto=45), boton("2", alto=45), boton("3", alto=45), boton("+", "op", 45)], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
-                ft.Row([boton("0", alto=45), boton(".", alto=45), boton("π", "cien", 45), boton("=", "acc", 45), boton("0", alto=45), boton(".", alto=45), boton("π", "cien", 45), boton("=", "acc", 45)], alignment=ft.MainAxisAlignment.CENTER, spacing=6), # Ajuste visual
-            ],
-            alignment=ft.MainAxisAlignment.SPACE_EVENLY,
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            expand=True,
-        )
-        # En horizontal es mejor mantener 4 filas principales para no saturar, ajustamos
-        grid = ft.Column(
-            [
-                ft.Row([boton("MC", "mem", 40, 11), boton("MR", "mem", 40, 11), boton("M+", "mem", 40, 11), boton("M-", "mem", 40, 11), boton("sin(", "cien", 40), boton("cos(", "cien", 40), boton("tan(", "cien", 40), boton("^", "cien", 40)], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
-                ft.Row([boton("7", alto=45), boton("8", alto=45), boton("9", alto=45), boton("x", "op", 45), boton("√(", "cien", 45), boton("log(", "cien", 45), boton("ln(", "cien", 45), boton("!", "cien", 45)], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
-                ft.Row([boton("4", alto=45), boton("5", alto=45), boton("6", alto=45), boton("-", "op", 45), boton("(", "cien", 45), boton(")", "cien", 45), boton("e", "cien", 45), boton("1/x", "cien", 45)], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
-                ft.Row([boton("1", alto=45), boton("2", alto=45), boton("3", alto=45), boton("+", "op", 45), boton("C", "acc", 45), boton("⌫", "acc", 45), boton("%", "op", 45), boton("÷", "op", 45)], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
                 ft.Row([boton("0", alto=45), boton(".", alto=45), boton("π", "cien", 45), boton("=", "acc", 45)], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
             ],
             alignment=ft.MainAxisAlignment.SPACE_EVENLY,
