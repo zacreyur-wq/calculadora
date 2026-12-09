@@ -35,12 +35,32 @@ def main(page: ft.Page):
                     imagen_fondo_b64 = f"data:image/{mime};base64,{b64_str}"
                     usar_fondo = True
                     actualizar_interfaz()
-                    page.open(ft.SnackBar(ft.Text("¡Imagen cargada!"), duration=1500))
+                    page.open(ft.SnackBar(ft.Text("¡Imagen cargada con éxito!"), duration=1500))
             except Exception as ex:
-                page.open(ft.SnackBar(ft.Text(f"Error: {ex}"), duration=3000))
+                page.open(ft.SnackBar(ft.Text(f"Error al cargar imagen: {ex}"), duration=3000))
 
     file_picker = ft.FilePicker(on_result=al_seleccionar_imagen)
     page.services.append(file_picker)
+
+    # --- VENTANA PERSONALIZADA PARA PONER IMAGEN ---
+    def abrir_dialogo_imagen(e):
+        def confirmar(e):
+            page.close(dlg)
+            # Esto abre la galería de Android directamente (sin mensaje de permisos)
+            file_picker.pick_files(allow_multiple=False, file_type=ft.FilePickerFileType.IMAGE)
+        
+        def cancelar(e):
+            page.close(dlg)
+
+        dlg = ft.AlertDialog(
+            title=ft.Text("Imagen de Fondo"),
+            content=ft.Text("Selecciona una foto de tu galería para personalizar tu calculadora. ¿Deseas continuar?"),
+            actions=[
+                ft.TextButton("Cancelar", on_click=cancelar),
+                ft.TextButton("Elegir Foto", on_click=confirmar),
+            ],
+        )
+        page.open(dlg)
 
     def quitar_fondo(e):
         nonlocal usar_fondo, imagen_fondo_b64
@@ -74,7 +94,6 @@ def main(page: ft.Page):
     # --- LÓGICA DE LA CALCULADORA ---
     linea_text = ft.Text(value="", size=16, text_align=ft.TextAlign.RIGHT, no_wrap=True, overflow=ft.TextOverflow.ELLIPSIS)
     
-    # EL TRUCO ESTÁ AQUÍ: auto_scroll=True y tamaño fijo 32
     display = ft.TextField(
         value="0", text_align=ft.TextAlign.RIGHT,
         text_style=ft.TextStyle(size=32), 
@@ -82,7 +101,7 @@ def main(page: ft.Page):
         content_padding=0, read_only=True, multiline=False, 
         height=45, 
         text_vertical_align=ft.VerticalAlignment.CENTER,
-        auto_scroll=True, # <--- Desplazamiento automático al último carácter
+        auto_scroll=True, 
     )
 
     def copiar_resultado(e):
@@ -194,8 +213,10 @@ def main(page: ft.Page):
         )
 
     icon_color = "white" if modo_oscuro else "black"
+    
+    # Botón que llama a nuestro diálogo personalizado
     barra_superior = ft.Row([
-        ft.IconButton(icon=ft.Icons.IMAGE, icon_color=icon_color, tooltip="Poner imagen", on_click=lambda _: file_picker.pick_files(allow_multiple=False, file_type=ft.FilePickerFileType.IMAGE)),
+        ft.IconButton(icon=ft.Icons.IMAGE, icon_color=icon_color, tooltip="Poner imagen", on_click=abrir_dialogo_imagen),
         ft.IconButton(icon=ft.Icons.DELETE_OUTLINE, icon_color="red" if usar_fondo else "#888888", tooltip="Quitar imagen", on_click=quitar_fondo),
         ft.IconButton(icon=ft.Icons.HISTORY, icon_color=icon_color, tooltip="Historial", on_click=mostrar_historial),
         ft.IconButton(icon=ft.Icons.LIGHT_MODE if modo_oscuro else ft.Icons.DARK_MODE, icon_color=icon_color, tooltip="Modo", on_click=alternar_modo),
