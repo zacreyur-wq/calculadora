@@ -25,13 +25,17 @@ def main(page: ft.Page):
         nonlocal imagen_fondo_b64, usar_fondo
         if e.files and len(e.files) > 0:
             try:
-                bytes_imagen = e.files[0].read()
+                archivo = e.files[0]
+                ext = archivo.name.split(".")[-1].lower()
+                mime = "jpeg" if ext in ["jpg", "jpeg"] else ext
+                
+                bytes_imagen = archivo.read()
                 if bytes_imagen:
-                    # Convertimos a base64 puro (sin prefijos)
-                    imagen_fondo_b64 = base64.b64encode(bytes_imagen).decode("utf-8")
+                    b64_str = base64.b64encode(bytes_imagen).decode("utf-8")
+                    imagen_fondo_b64 = f"data:image/{mime};base64,{b64_str}"
                     usar_fondo = True
                     actualizar_interfaz()
-                    page.open(ft.SnackBar(ft.Text("¡Fondo actualizado!"), duration=1500))
+                    page.open(ft.SnackBar(ft.Text("¡Imagen cargada!"), duration=1500))
             except Exception as ex:
                 page.open(ft.SnackBar(ft.Text(f"Error: {ex}"), duration=3000))
 
@@ -68,14 +72,17 @@ def main(page: ft.Page):
         page.open(dlg)
 
     # --- LÓGICA DE LA CALCULADORA ---
-    linea_text = ft.Text(value="", size=16, text_align=ft.TextAlign.RIGHT)
+    linea_text = ft.Text(value="", size=16, text_align=ft.TextAlign.RIGHT, no_wrap=True, overflow=ft.TextOverflow.ELLIPSIS)
     
+    # EL TRUCO ESTÁ AQUÍ: auto_scroll=True y tamaño fijo 32
     display = ft.TextField(
         value="0", text_align=ft.TextAlign.RIGHT,
-        text_style=ft.TextStyle(size=32),
+        text_style=ft.TextStyle(size=32), 
         bgcolor="transparent", border=ft.InputBorder.NONE,
         content_padding=0, read_only=True, multiline=False, 
-        min_lines=1, max_lines=1,
+        height=45, 
+        text_vertical_align=ft.VerticalAlignment.CENTER,
+        auto_scroll=True, # <--- Desplazamiento automático al último carácter
     )
 
     def copiar_resultado(e):
@@ -84,17 +91,11 @@ def main(page: ft.Page):
 
     display_clickeable = ft.GestureDetector(content=display, on_tap=copiar_resultado)
 
-    def ajustar_tamano_display():
-        largo = len(display.value)
-        base_size = 22 if en_horizontal else 36 # Fuente más pequeña en horizontal
-        if largo > 20: display.text_style.size = base_size - 10
-        elif largo > 15: display.text_style.size = base_size - 6
-        elif largo > 10: display.text_style.size = base_size - 2
-        else: display.text_style.size = base_size
-
     def formatear_decimal(res):
+        if res == 0: return "0"
         s = format(res, 'f')
-        if '.' in s: s = s.rstrip('0').rstrip('.')
+        if '.' in s: 
+            s = s.rstrip('0').rstrip('.')
         return s if s else "0"
 
     def calcular(exp_original):
@@ -116,8 +117,7 @@ def main(page: ft.Page):
             })
             if isinstance(res, float):
                 if res.is_integer(): return str(int(res))
-                s = f"{res:.15f}".rstrip('0').rstrip('.')
-                return s if s else "0"
+                return formatear_decimal(Decimal(str(res)))
             return str(res)
 
     def click(e):
@@ -159,7 +159,6 @@ def main(page: ft.Page):
             if display.value in ("0", "Error"): display.value = btn
             else: display.value += btn
         
-        ajustar_tamano_display()
         page.update()
 
     # --- DISEÑO DINÁMICO ---
@@ -172,7 +171,6 @@ def main(page: ft.Page):
             txt_color = "#FFFFFF" if tipo == "acc" else "#000000"
             
         if usar_fondo:
-            # Semi-transparente para el efecto cristal
             bg = ft.Colors.with_opacity(0.4, ft.Colors.BLACK) if tipo != "acc" else ft.Colors.with_opacity(0.8, ft.Colors.WHITE)
             txt_color = "#FFFFFF" if tipo != "acc" else "#000000"
             borde = ft.BorderSide(1, ft.Colors.with_opacity(0.5, ft.Colors.WHITE))
@@ -211,19 +209,20 @@ def main(page: ft.Page):
         
         return ft.Container(
             content=ft.Column(
-                [linea_text, display_clickeable], alignment=ft.MainAxisAlignment.CENTER, # CENTER para que no se corte
+                [linea_text, display_clickeable], 
+                alignment=ft.MainAxisAlignment.SPACE_BETWEEN, 
                 horizontal_alignment=ft.CrossAxisAlignment.END, spacing=0,
             ),
             bgcolor=bg_display, border=ft.Border.all(2, borde_display),
             border_radius=15, padding=ft.Padding.symmetric(horizontal=15, vertical=10),
             width=float("inf"),
+            clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
         )
 
     def diseno_vertical():
         page.controls.clear()
         cont_display = obtener_display()
-        cont_display.height = 110 # Más alto en vertical
-        ajustar_tamano_display()
+        cont_display.height = 110 
         page.bgcolor = "#121212" if modo_oscuro else "#F5F5F5"
 
         grid = ft.Column(
@@ -249,8 +248,7 @@ def main(page: ft.Page):
     def diseno_horizontal():
         page.controls.clear()
         cont_display = obtener_display()
-        cont_display.height = 85 # CORREGIDO: Más alto para que el texto no se corte
-        ajustar_tamano_display()
+        cont_display.height = 80 
         page.bgcolor = "#121212" if modo_oscuro else "#F5F5F5"
 
         grid = ft.Column(
@@ -277,11 +275,9 @@ def main(page: ft.Page):
 
     def aplicar_fondo(columna):
         if usar_fondo and imagen_fondo_b64:
-            # SOLUCIÓN: Usar DecorationImage dentro de un Container para fondos en Android
             fondo = ft.Container(
                 expand=True,
-                image=ft.DecorationImage(src_base64=imagen_fondo_b64, fit=ft.ImageFit.COVER),
-                # Filtro oscuro semi-transparente para que el texto y botones resalten
+                image=ft.DecorationImage(src=imagen_fondo_b64, fit=ft.ImageFit.COVER),
                 bgcolor=ft.Colors.with_opacity(0.5, "#000000") 
             )
             page.add(ft.Stack([fondo, ft.SafeArea(content=columna, expand=True)], expand=True))
