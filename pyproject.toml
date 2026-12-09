@@ -3,7 +3,7 @@ name = "calculadora"
 version = "1.0.0"
 description = "Calculadora Cientifica"
 authors = [{name = "Márquez"}]
-dependencies = ["flet", "flet-audio"]
+dependencies = ["flet"]
 
 [tool.flet]
 product = "Calculadora Cientifica"
