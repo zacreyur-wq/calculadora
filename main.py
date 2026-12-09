@@ -46,7 +46,6 @@ def main(page: ft.Page):
     def abrir_dialogo_imagen(e):
         def confirmar(e):
             page.close(dlg)
-            # Esto abre la galería de Android directamente (sin mensaje de permisos)
             file_picker.pick_files(allow_multiple=False, file_type=ft.FilePickerFileType.IMAGE)
         
         def cancelar(e):
@@ -92,14 +91,15 @@ def main(page: ft.Page):
         page.open(dlg)
 
     # --- LÓGICA DE LA CALCULADORA ---
-    linea_text = ft.Text(value="", size=16, text_align=ft.TextAlign.RIGHT, no_wrap=True, overflow=ft.TextOverflow.ELLIPSIS)
+    linea_text = ft.Text(value="", size=18, text_align=ft.TextAlign.RIGHT, no_wrap=True, overflow=ft.TextOverflow.ELLIPSIS)
     
+    # TAMAÑO AUMENTADO A 45 PARA QUE SE VEA GRANDE
     display = ft.TextField(
         value="0", text_align=ft.TextAlign.RIGHT,
-        text_style=ft.TextStyle(size=32), 
+        text_style=ft.TextStyle(size=45), 
         bgcolor="transparent", border=ft.InputBorder.NONE,
         content_padding=0, read_only=True, multiline=False, 
-        height=45, 
+        height=60, # Caja más alta para que quepa la letra grande
         text_vertical_align=ft.VerticalAlignment.CENTER,
         auto_scroll=True, 
     )
@@ -198,7 +198,8 @@ def main(page: ft.Page):
             borde = None
         return bg, txt_color, borde
 
-    def boton(texto, tipo="num", alto=60, size=14):
+    # TAMAÑO DE LETRA DE BOTONES AUMENTADO A 18
+    def boton(texto, tipo="num", alto=60, size=18):
         bg, txt, borde = get_colores(tipo)
         return ft.Button(
             content=ft.Text(texto, color=txt, size=size, no_wrap=True, text_align=ft.TextAlign.CENTER),
@@ -214,7 +215,6 @@ def main(page: ft.Page):
 
     icon_color = "white" if modo_oscuro else "black"
     
-    # Botón que llama a nuestro diálogo personalizado
     barra_superior = ft.Row([
         ft.IconButton(icon=ft.Icons.IMAGE, icon_color=icon_color, tooltip="Poner imagen", on_click=abrir_dialogo_imagen),
         ft.IconButton(icon=ft.Icons.DELETE_OUTLINE, icon_color="red" if usar_fondo else "#888888", tooltip="Quitar imagen", on_click=quitar_fondo),
@@ -243,7 +243,7 @@ def main(page: ft.Page):
     def diseno_vertical():
         page.controls.clear()
         cont_display = obtener_display()
-        cont_display.height = 110 
+        cont_display.height = 120 # Caja más alta
         page.bgcolor = "#121212" if modo_oscuro else "#F5F5F5"
 
         grid = ft.Column(
@@ -269,22 +269,22 @@ def main(page: ft.Page):
     def diseno_horizontal():
         page.controls.clear()
         cont_display = obtener_display()
-        cont_display.height = 80 
+        cont_display.height = 85 
         page.bgcolor = "#121212" if modo_oscuro else "#F5F5F5"
 
         grid = ft.Column(
             [
-                ft.Row([boton("C", "acc", 38), boton("⌫", "acc", 38), boton("=", "acc", 38), boton("÷", "op", 38), 
-                        boton("MC", "mem", 38, 11), boton("MR", "mem", 38, 11), boton("M+", "mem", 38, 11), boton("M-", "mem", 38, 11), boton("^", "cien", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
+                ft.Row([boton("C", "acc", 42), boton("⌫", "acc", 42), boton("=", "acc", 42), boton("÷", "op", 42), 
+                        boton("MC", "mem", 42, 14), boton("MR", "mem", 42, 14), boton("M+", "mem", 42, 14), boton("M-", "mem", 42, 14), boton("^", "cien", 42)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
                 
-                ft.Row([boton("7", alto=38), boton("8", alto=38), boton("9", alto=38), boton("x", "op", 38), 
-                        boton("sin(", "cien", 38), boton("cos(", "cien", 38), boton("tan(", "cien", 38), boton("√(", "cien", 38), boton("!", "cien", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
+                ft.Row([boton("7", alto=42), boton("8", alto=42), boton("9", alto=42), boton("x", "op", 42), 
+                        boton("sin(", "cien", 42), boton("cos(", "cien", 42), boton("tan(", "cien", 42), boton("√(", "cien", 42), boton("!", "cien", 42)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
                 
-                ft.Row([boton("4", alto=38), boton("5", alto=38), boton("6", alto=38), boton("-", "op", 38), 
-                        boton("log(", "cien", 38), boton("ln(", "cien", 38), boton("(", "cien", 38), boton(")", "cien", 38), boton("e", "cien", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
+                ft.Row([boton("4", alto=42), boton("5", alto=42), boton("6", alto=42), boton("-", "op", 42), 
+                        boton("log(", "cien", 42), boton("ln(", "cien", 42), boton("(", "cien", 42), boton(")", "cien", 42), boton("e", "cien", 42)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
                 
-                ft.Row([boton("1", alto=38), boton("2", alto=38), boton("3", alto=38), boton("+", "op", 38), 
-                        boton("0", alto=38), boton(".", alto=38), boton("π", "cien", 38), boton("1/x", "cien", 38), boton("%", "op", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
+                ft.Row([boton("1", alto=42), boton("2", alto=42), boton("3", alto=42), boton("+", "op", 42), 
+                        boton("0", alto=42), boton(".", alto=42), boton("π", "cien", 42), boton("1/x", "cien", 42), boton("%", "op", 42)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
             ],
             alignment=ft.MainAxisAlignment.SPACE_EVENLY,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
