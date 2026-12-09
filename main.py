@@ -25,17 +25,22 @@ def main(page: ft.Page):
     sonido_clic = fta.Audio(src="https://actions.google.com/sounds/v1/ui/button_click.ogg", autoplay=False)
     page.services.append(sonido_clic)
     
-    # --- SELECTOR DE ARCHIVOS (CORREGIDO) ---
+    # --- SELECTOR DE ARCHIVOS (ACEPTA CUALQUIER FORMATO) ---
     def al_seleccionar_imagen(e: ft.FilePickerResultEvent):
         nonlocal imagen_fondo_b64, usar_fondo
         if e.files and len(e.files) > 0:
-            with open(e.files[0].path, "rb") as f:
-                imagen_fondo_b64 = base64.b64encode(f.read()).decode("utf-8")
+            try:
+                # Leemos los bytes de la imagen directamente
+                bytes_imagen = e.files[0].read()
+                # Codificamos a Base64 (Flet detectará el formato solito)
+                imagen_fondo_b64 = base64.b64encode(bytes_imagen).decode("utf-8")
                 usar_fondo = True
                 actualizar_interfaz()
+            except Exception as ex:
+                print(f"Error al leer la imagen: {ex}")
 
     file_picker = ft.FilePicker(on_result=al_seleccionar_imagen)
-    page.services.append(file_picker)  # <--- AQUÍ ESTÁ LA CORRECCIÓN
+    page.services.append(file_picker)
 
     def quitar_fondo(e):
         nonlocal usar_fondo, imagen_fondo_b64
@@ -83,10 +88,10 @@ def main(page: ft.Page):
 
     def ajustar_tamano_display():
         largo = len(display.value)
-        base_size = 26 if en_horizontal else 36
-        if largo > 20: display.text_style.size = base_size - 12
-        elif largo > 15: display.text_style.size = base_size - 8
-        elif largo > 10: display.text_style.size = base_size - 4
+        base_size = 24 if en_horizontal else 36
+        if largo > 20: display.text_style.size = base_size - 10
+        elif largo > 15: display.text_style.size = base_size - 6
+        elif largo > 10: display.text_style.size = base_size - 2
         else: display.text_style.size = base_size
 
     def formatear_decimal(res):
@@ -246,29 +251,40 @@ def main(page: ft.Page):
     def diseno_horizontal():
         page.controls.clear()
         cont_display = obtener_display()
-        cont_display.height = 60 
+        cont_display.height = 50 
         ajustar_tamano_display()
         page.bgcolor = "#121212" if modo_oscuro else "#F5F5F5"
 
+        # 9 COLUMNAS (4 filas x 9 botones = 36 botones)
         grid = ft.Column(
             [
-                ft.Row([boton("MC", "mem", 40, 11), boton("MR", "mem", 40, 11), boton("M+", "mem", 40, 11), boton("M-", "mem", 40, 11), boton("sin(", "cien", 40), boton("cos(", "cien", 40), boton("tan(", "cien", 40), boton("^", "cien", 40)], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
-                ft.Row([boton("C", "acc", 45), boton("⌫", "acc", 45), boton("%", "op", 45), boton("÷", "op", 45), boton("√(", "cien", 45), boton("log(", "cien", 45), boton("ln(", "cien", 45), boton("!", "cien", 45)], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
-                ft.Row([boton("7", alto=45), boton("8", alto=45), boton("9", alto=45), boton("x", "op", 45), boton("(", "cien", 45), boton(")", "cien", 45), boton("e", "cien", 45), boton("1/x", "cien", 45)], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
-                ft.Row([boton("4", alto=45), boton("5", alto=45), boton("6", alto=45), boton("-", "op", 45), boton("1", alto=45), boton("2", alto=45), boton("3", alto=45), boton("+", "op", 45)], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
-                ft.Row([boton("0", alto=45), boton(".", alto=45), boton("π", "cien", 45), boton("=", "acc", 45)], alignment=ft.MainAxisAlignment.CENTER, spacing=6),
+                ft.Row([boton("MC", "mem", 38, 11), boton("MR", "mem", 38, 11), boton("M+", "mem", 38, 11), boton("M-", "mem", 38, 11), 
+                        boton("C", "acc", 38), boton("⌫", "acc", 38), boton("%", "op", 38), boton("÷", "op", 38), boton("^", "cien", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
+                
+                ft.Row([boton("7", alto=38), boton("8", alto=38), boton("9", alto=38), boton("x", "op", 38), 
+                        boton("4", alto=38), boton("5", alto=38), boton("6", alto=38), boton("-", "op", 38), boton("+", "op", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
+                
+                ft.Row([boton("1", alto=38), boton("2", alto=38), boton("3", alto=38), boton("=", "acc", 38), 
+                        boton("0", alto=38), boton(".", alto=38), boton("π", "cien", 38), boton("(", "cien", 38), boton(")", "cien", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
+                
+                ft.Row([boton("sin(", "cien", 38), boton("cos(", "cien", 38), boton("tan(", "cien", 38), boton("√(", "cien", 38), 
+                        boton("log(", "cien", 38), boton("ln(", "cien", 38), boton("!", "cien", 38), boton("e", "cien", 38), boton("1/x", "cien", 38)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
             ],
             alignment=ft.MainAxisAlignment.SPACE_EVENLY,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             expand=True,
         )
 
-        columna = ft.Column([barra_superior, cont_display, grid], spacing=5, expand=True)
+        columna = ft.Column([barra_superior, cont_display, grid], spacing=4, expand=True)
         aplicar_fondo(columna)
 
     def aplicar_fondo(columna):
         if usar_fondo and imagen_fondo_b64:
-            fondo = ft.Container(image_src=f"data:image/png;base64,{imagen_fondo_b64}", image_fit=ft.ImageFit.COVER, expand=True)
+            # Usamos src_base64, Flet detecta el formato (JPG, PNG, WEBP) automáticamente
+            fondo = ft.Container(
+                content=ft.Image(src_base64=imagen_fondo_b64, fit=ft.ImageFit.COVER),
+                expand=True
+            )
             page.add(ft.Stack([fondo, ft.SafeArea(content=columna, expand=True)], expand=True))
         else:
             page.add(ft.SafeArea(content=columna, expand=True))
