@@ -13,10 +13,8 @@ def main(page: ft.Page):
     page.vertical_alignment = ft.MainAxisAlignment.CENTER
     page.padding = 10
 
-    # Historial visible
     linea_text = ft.Text(value="", size=22, color="#e0e0e0", text_align=ft.TextAlign.RIGHT)
 
-    # Display principal transparente dentro del contenedor rojo
     display = ft.TextField(
         value="0", text_align=ft.TextAlign.RIGHT,
         text_style=ft.TextStyle(size=38, color="white"),
@@ -27,6 +25,7 @@ def main(page: ft.Page):
         multiline=False, 
     )
 
+    # --- AQUÍ ESTÁ LA CORRECCIÓN: ft.Border y ft.Padding ---
     display_container = ft.Container(
         content=ft.Column(
             [linea_text, display],
@@ -35,11 +34,12 @@ def main(page: ft.Page):
             spacing=0,
         ),
         bgcolor="#16213e",
-        border=ft.border.all(1, "#e94560"),
+        border=ft.Border.all(1, "#e94560"),  # Mayúscula en Border
         border_radius=10,
-        padding=ft.padding.symmetric(horizontal=15, vertical=12),
+        padding=ft.Padding.symmetric(horizontal=15, vertical=12), # Mayúscula en Padding
         width=float("inf"),
     )
+    # -------------------------------------------------------
 
     def ajustar_tamano_display():
         largo = len(display.value)
@@ -112,11 +112,9 @@ def main(page: ft.Page):
                 display.value += btn
         
         ajustar_tamano_display()
-        # page.update() ya no es necesario en Flet 1.0, se actualiza automáticamente
 
-    # Botón actualizado a ft.Button (antes ElevatedButton)
     def boton(texto, color="#0f3460"):
-        return ft.Button(
+        return ft.Button( # Flet 1.0 usa ft.Button
             content=ft.Text(texto, color="white", size=16),
             data=texto,
             on_click=click,
@@ -128,7 +126,6 @@ def main(page: ft.Page):
             ),
         )
 
-    # === DISEÑO VERTICAL (4 Columnas) ===
     def diseno_vertical():
         page.controls.clear()
         display_container.height = 130 
@@ -163,7 +160,6 @@ def main(page: ft.Page):
             )
         )
 
-    # === DISEÑO HORIZONTAL (8 Columnas) ===
     def diseno_horizontal():
         page.controls.clear()
         display_container.height = 80 
@@ -219,12 +215,10 @@ def main(page: ft.Page):
 
     page.on_resize = al_redimensionar
 
-    # Inicialización
     en_horizontal = (page.window.width or page.width) > (page.window.height or page.height)
     if en_horizontal:
         diseno_horizontal()
     else:
         diseno_vertical()
 
-# Punto de entrada actualizado a ft.run()
 ft.run(main)
