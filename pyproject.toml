@@ -3,14 +3,12 @@ name = "calculadora"
 version = "1.0.0"
 description = "Calculadora Cientifica"
 authors = [{name = "Márquez"}]
-dependencies = ["flet", "flet-permission-handler", "pillow"]
+dependencies = ["flet", "flet-permission-handler"]
 
 [tool.flet]
 product = "Calculadora Cientifica"
-org = "com.Zacreyur.calculadora"
+org = "com.zacreyur.calculadora"
 
-[tool.flet.android]
-permissions = [
-    "android.permission.READ_MEDIA_IMAGES",
-    "android.permission.READ_EXTERNAL_STORAGE"
-]
+[tool.flet.android.permission]
+READ_EXTERNAL_STORAGE = true
+READ_MEDIA_IMAGES = true
