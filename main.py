@@ -3,6 +3,8 @@ import flet_permission_handler as fph
 import math
 import re
 import base64
+import io
+from PIL import Image
 from decimal import Decimal, getcontext
 
 getcontext().prec = 28
@@ -21,7 +23,7 @@ def main(page: ft.Page):
     usar_fondo = False
     en_horizontal = None
 
-    # --- FUNCIÓN AUXILIAR PARA MENSAJES ---
+    # --- MENSAJES ---
     def mostrar_mensaje(texto, duracion=2000):
         snack = ft.SnackBar(ft.Text(texto), duration=duracion)
         page.overlay.append(snack)
@@ -33,37 +35,45 @@ def main(page: ft.Page):
     page.services.append(ph)
 
     def pedir_permiso_y_abrir(e):
-        # CORRECCIÓN: Se usa fph.Permission en lugar de fph.PermissionType
+        # Pedimos permiso de fotos. Si Android lo acepta, abrimos la galería.
         status = ph.request(fph.Permission.PHOTOS)
         if status == fph.PermissionStatus.GRANTED:
             file_picker.pick_files(allow_multiple=False, file_type=ft.FilePickerFileType.IMAGE)
         else:
-            mostrar_mensaje("Permiso denegado. Ve a Ajustes > Aplicaciones > Calculadora y activa el permiso de Fotos.", 5000)
+            mostrar_mensaje("Permiso denegado. Ve a Ajustes y activa el permiso de Fotos.", 4000)
 
-    # --- SELECTOR DE ARCHIVOS ---
+    # --- SELECTOR DE IMAGEN (CON REDIMENSIONAMIENTO) ---
     def al_seleccionar_imagen(e: ft.FilePickerResultEvent):
         nonlocal imagen_fondo_b64, usar_fondo
         if e.files and len(e.files) > 0:
             try:
                 archivo = e.files[0]
-                nombre = archivo.name or "imagen.jpg"
-                ext = nombre.split(".")[-1].lower() if "." in nombre else "jpeg"
-                mime = "jpeg" if ext in ["jpg", "jpeg"] else ext
                 
-                bytes_imagen = archivo.read()
-                if bytes_imagen:
-                    b64_str = base64.b64encode(bytes_imagen).decode("utf-8")
-                    imagen_fondo_b64 = f"data:image/{mime};base64,{b64_str}"
-                    usar_fondo = True
-                    actualizar_interfaz()
-                    mostrar_mensaje("¡Imagen cargada con éxito!", 1500)
+                # Abrimos la imagen con Pillow
+                img = Image.open(archivo.path)
+                
+                # Redimensionamos para que no pese nada y Flet no colapse
+                img.thumbnail((1080, 1920), Image.Resampling.LANCZOS)
+                
+                # Guardamos en memoria como JPEG
+                buffer = io.BytesIO()
+                img.convert("RGB").save(buffer, format="JPEG", quality=85)
+                bytes_imagen = buffer.getvalue()
+                
+                # Convertimos a Base64
+                b64_str = base64.b64encode(bytes_imagen).decode("utf-8")
+                imagen_fondo_b64 = f"data:image/jpeg;base64,{b64_str}"
+                usar_fondo = True
+                
+                actualizar_interfaz()
+                mostrar_mensaje("¡Imagen cargada con éxito!", 1500)
             except Exception as ex:
-                mostrar_mensaje(f"Error al cargar: {ex}", 3000)
+                mostrar_mensaje(f"Error: {ex}", 4000)
 
     file_picker = ft.FilePicker(on_result=al_seleccionar_imagen)
     page.services.append(file_picker)
 
-    # --- VENTANA PERSONALIZADA PARA PONER IMAGEN ---
+    # --- DIÁLOGO PERSONALIZADO ---
     def abrir_dialogo_imagen(e):
         def confirmar(e):
             dlg.open = False
