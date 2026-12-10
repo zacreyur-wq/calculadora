@@ -49,7 +49,6 @@ def main(page: ft.Page):
                 ext = nombre.split(".")[-1].lower() if "." in nombre else "jpeg"
                 mime = "jpeg" if ext in ["jpg", "jpeg"] else ext
                 
-                # Lectura directa (sin Pillow)
                 bytes_imagen = archivo.read()
                 
                 if bytes_imagen:
@@ -127,14 +126,14 @@ def main(page: ft.Page):
     # --- LÓGICA DE LA CALCULADORA ---
     linea_text = ft.Text(value="", size=18, text_align=ft.TextAlign.RIGHT, no_wrap=True, overflow=ft.TextOverflow.ELLIPSIS)
     
-    # EL SCROLL QUE SÍ FUNCIONA (Row + auto_scroll)
+    # CORRECCIÓN: Aumentamos la altura de la fila a 70 para que el número no se corte
     display_text = ft.Text(value="0", size=45, color="#FFFFFF", text_align=ft.TextAlign.RIGHT)
     display_row = ft.Row(
         [display_text],
         alignment=ft.MainAxisAlignment.END,
         scroll=ft.ScrollMode.AUTO, 
         auto_scroll=True,          
-        height=60,
+        height=70, # <--- ANTES ERA 60
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
     )
 
@@ -268,7 +267,9 @@ def main(page: ft.Page):
                 horizontal_alignment=ft.CrossAxisAlignment.END, spacing=0,
             ),
             bgcolor=bg_display, border=ft.Border.all(2, borde_display),
-            border_radius=15, padding=ft.Padding.symmetric(horizontal=15, vertical=10),
+            border_radius=15, 
+            # CORRECCIÓN: Aumentamos el margen vertical a 15
+            padding=ft.Padding.symmetric(horizontal=15, vertical=15), 
             width=float("inf"),
             clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
         )
@@ -302,7 +303,7 @@ def main(page: ft.Page):
     def diseno_horizontal():
         page.controls.clear()
         cont_display = obtener_display()
-        cont_display.height = 85 
+        cont_display.height = 90 # Aumentado ligeramente para dar más espacio
         page.bgcolor = "#121212" if modo_oscuro else "#F5F5F5"
 
         grid = ft.Column(
