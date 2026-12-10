@@ -33,11 +33,12 @@ def main(page: ft.Page):
     page.services.append(ph)
 
     def pedir_permiso_y_abrir(e):
+        # Llama directamente al mensaje nativo de Android
         status = ph.request(fph.Permission.PHOTOS)
         if status == fph.PermissionStatus.GRANTED:
             file_picker.pick_files(allow_multiple=False, file_type=ft.FilePickerFileType.IMAGE)
         else:
-            mostrar_mensaje("Permiso denegado. Ve a Ajustes > Aplicaciones > Calculadora y activa el permiso de Fotos.", 5000)
+            mostrar_mensaje("Permiso denegado. Actívalo en Ajustes > Aplicaciones.", 4000)
 
     # --- SELECTOR DE IMAGEN ---
     def al_seleccionar_imagen(e: ft.FilePickerResultEvent):
@@ -56,37 +57,12 @@ def main(page: ft.Page):
                     imagen_fondo_b64 = f"data:image/{mime};base64,{b64_str}"
                     usar_fondo = True
                     actualizar_interfaz()
-                    mostrar_mensaje("¡Imagen cargada con éxito!", 1500)
-                else:
-                    mostrar_mensaje("El archivo está vacío.", 3000)
+                    mostrar_mensaje("¡Imagen cargada!", 1500)
             except Exception as ex:
                 mostrar_mensaje(f"Error: {ex}", 4000)
 
     file_picker = ft.FilePicker(on_result=al_seleccionar_imagen)
     page.services.append(file_picker)
-
-    # --- DIÁLOGO PERSONALIZADO ---
-    def abrir_dialogo_imagen(e):
-        def confirmar(e):
-            dlg.open = False
-            page.update()
-            pedir_permiso_y_abrir(e)
-        
-        def cancelar(e):
-            dlg.open = False
-            page.update()
-
-        dlg = ft.AlertDialog(
-            title=ft.Text("Imagen de Fondo"),
-            content=ft.Text("Selecciona una foto de tu galería para personalizar tu calculadora. ¿Deseas continuar?"),
-            actions=[
-                ft.TextButton("Cancelar", on_click=cancelar),
-                ft.TextButton("Elegir Foto", on_click=confirmar),
-            ],
-        )
-        page.overlay.append(dlg)
-        dlg.open = True
-        page.update()
 
     def quitar_fondo(e):
         nonlocal usar_fondo, imagen_fondo_b64
@@ -124,16 +100,7 @@ def main(page: ft.Page):
         page.update()
 
     # --- LÓGICA DE LA CALCULADORA ---
-    # EL HISTORIAL AHORA TAMBIÉN TIENE SCROLL
-    linea_text = ft.Text(value="", size=18, color="#A0A0A0", text_align=ft.TextAlign.RIGHT, no_wrap=True)
-    linea_row = ft.Row(
-        [linea_text],
-        alignment=ft.MainAxisAlignment.END,
-        scroll=ft.ScrollMode.AUTO,
-        auto_scroll=True,
-        height=25, # Altura fija para que no estire la caja
-    )
-    
+    # Ya no hay historial visual dentro de la caja principal
     display = ft.TextField(
         value="0", text_align=ft.TextAlign.RIGHT,
         text_style=ft.TextStyle(size=45), 
@@ -183,15 +150,15 @@ def main(page: ft.Page):
         nonlocal memoria
         
         if btn == "C":
-            display.value = "0"; linea_text.value = ""
+            display.value = "0"
         elif btn == "⌫":
             display.value = display.value[:-1] if len(display.value) > 1 else "0"
         elif btn == "=":
             try:
                 exp_o = display.value
                 res = calcular(exp_o)
-                linea_text.value = exp_o + " ="
                 display.value = res
+                # Guardamos en el historial interno
                 historial_operaciones.append(f"{exp_o} = {res}")
                 if len(historial_operaciones) > 20: historial_operaciones.pop(0)
             except Exception:
@@ -254,8 +221,9 @@ def main(page: ft.Page):
 
     icon_color = "white" if modo_oscuro else "black"
     
+    # AQUI: El botón de imagen ahora llama directamente a pedir el permiso de Android
     barra_superior = ft.Row([
-        ft.IconButton(icon=ft.Icons.IMAGE, icon_color=icon_color, tooltip="Poner imagen", on_click=abrir_dialogo_imagen),
+        ft.IconButton(icon=ft.Icons.IMAGE, icon_color=icon_color, tooltip="Poner imagen", on_click=pedir_permiso_y_abrir),
         ft.IconButton(icon=ft.Icons.DELETE_OUTLINE, icon_color="red" if usar_fondo else "#888888", tooltip="Quitar imagen", on_click=quitar_fondo),
         ft.IconButton(icon=ft.Icons.HISTORY, icon_color=icon_color, tooltip="Historial", on_click=mostrar_historial),
         ft.IconButton(icon=ft.Icons.LIGHT_MODE if modo_oscuro else ft.Icons.DARK_MODE, icon_color=icon_color, tooltip="Modo", on_click=alternar_modo),
@@ -264,17 +232,16 @@ def main(page: ft.Page):
     def obtener_display():
         bg_display = ft.Colors.with_opacity(0.4, ft.Colors.BLACK) if usar_fondo else ("#1C1C1C" if modo_oscuro else "#FFFFFF")
         borde_display = ft.Colors.with_opacity(0.5, ft.Colors.WHITE) if usar_fondo else ("#FFFFFF" if modo_oscuro else "#000000")
-        linea_text.color = "#A0A0A0" if modo_oscuro else "#666666"
         display.text_style.color = "#FFFFFF" if modo_oscuro or usar_fondo else "#000000"
         
+        # Caja simplificada: solo el display, sin historial interno
         return ft.Container(
-            content=ft.Column(
-                [linea_row, display_clickeable], # <--- Usamos linea_row
-                alignment=ft.MainAxisAlignment.SPACE_BETWEEN, 
-                horizontal_alignment=ft.CrossAxisAlignment.END, spacing=0,
-            ),
-            bgcolor=bg_display, border=ft.Border.all(2, borde_display),
-            border_radius=15, padding=ft.Padding.symmetric(horizontal=15, vertical=10),
+            content=display_clickeable,
+            alignment=ft.alignment.center_right,
+            bgcolor=bg_display, 
+            border=ft.Border.all(2, borde_display),
+            border_radius=15, 
+            padding=ft.Padding.symmetric(horizontal=15, vertical=10),
             width=float("inf"),
             clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
         )
@@ -282,7 +249,7 @@ def main(page: ft.Page):
     def diseno_vertical():
         page.controls.clear()
         cont_display = obtener_display()
-        cont_display.height = 120 
+        cont_display.height = 90 # Reducido porque ya no tiene el historial
         page.bgcolor = "#121212" if modo_oscuro else "#F5F5F5"
 
         grid = ft.Column(
@@ -308,7 +275,7 @@ def main(page: ft.Page):
     def diseno_horizontal():
         page.controls.clear()
         cont_display = obtener_display()
-        cont_display.height = 90 
+        cont_display.height = 70 # Reducido
         page.bgcolor = "#121212" if modo_oscuro else "#F5F5F5"
 
         grid = ft.Column(
