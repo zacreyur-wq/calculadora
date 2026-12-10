@@ -33,8 +33,8 @@ def main(page: ft.Page):
     page.services.append(ph)
 
     def pedir_permiso_y_abrir(e):
-        # Pedimos el permiso de Fotos nativo de Android
-        status = ph.request(fph.PermissionType.PHOTOS)
+        # CORRECCIÓN: Se usa fph.Permission en lugar de fph.PermissionType
+        status = ph.request(fph.Permission.PHOTOS)
         if status == fph.PermissionStatus.GRANTED:
             file_picker.pick_files(allow_multiple=False, file_type=ft.FilePickerFileType.IMAGE)
         else:
@@ -124,7 +124,6 @@ def main(page: ft.Page):
     # --- LÓGICA DE LA CALCULADORA ---
     linea_text = ft.Text(value="", size=18, text_align=ft.TextAlign.RIGHT, no_wrap=True, overflow=ft.TextOverflow.ELLIPSIS)
     
-    # VOLVEMOS AL TEXTFIELD CON EL TRUCO DEL CURSOR AL FINAL
     display = ft.TextField(
         value="0", text_align=ft.TextAlign.RIGHT,
         text_style=ft.TextStyle(size=45), 
@@ -208,7 +207,6 @@ def main(page: ft.Page):
             if display.value in ("0", "Error"): display.value = btn
             else: display.value += btn
         
-        # El truco para que el scroll vaya siempre al final
         display.selection = ft.TextSelection(base_offset=len(display.value), extent_offset=len(display.value))
         page.update()
 
