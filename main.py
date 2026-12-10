@@ -93,15 +93,13 @@ def main(page: ft.Page):
     # --- LÓGICA DE LA CALCULADORA ---
     linea_text = ft.Text(value="", size=18, text_align=ft.TextAlign.RIGHT, no_wrap=True, overflow=ft.TextOverflow.ELLIPSIS)
     
-    # TAMAÑO AUMENTADO A 45 PARA QUE SE VEA GRANDE
     display = ft.TextField(
         value="0", text_align=ft.TextAlign.RIGHT,
         text_style=ft.TextStyle(size=45), 
         bgcolor="transparent", border=ft.InputBorder.NONE,
         content_padding=0, read_only=True, multiline=False, 
-        height=60, # Caja más alta para que quepa la letra grande
+        height=60, 
         text_vertical_align=ft.VerticalAlignment.CENTER,
-        auto_scroll=True, 
     )
 
     def copiar_resultado(e):
@@ -178,6 +176,8 @@ def main(page: ft.Page):
             if display.value in ("0", "Error"): display.value = btn
             else: display.value += btn
         
+        # EL TRUCO PARA EL SCROLL: Mover el cursor al final del texto
+        display.selection = ft.TextSelection(base_offset=len(display.value), extent_offset=len(display.value))
         page.update()
 
     # --- DISEÑO DINÁMICO ---
@@ -198,7 +198,6 @@ def main(page: ft.Page):
             borde = None
         return bg, txt_color, borde
 
-    # TAMAÑO DE LETRA DE BOTONES AUMENTADO A 18
     def boton(texto, tipo="num", alto=60, size=18):
         bg, txt, borde = get_colores(tipo)
         return ft.Button(
@@ -243,7 +242,7 @@ def main(page: ft.Page):
     def diseno_vertical():
         page.controls.clear()
         cont_display = obtener_display()
-        cont_display.height = 120 # Caja más alta
+        cont_display.height = 120 
         page.bgcolor = "#121212" if modo_oscuro else "#F5F5F5"
 
         grid = ft.Column(
