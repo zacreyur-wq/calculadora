@@ -124,24 +124,30 @@ def main(page: ft.Page):
         page.update()
 
     # --- LÓGICA DE LA CALCULADORA ---
-    linea_text = ft.Text(value="", size=18, text_align=ft.TextAlign.RIGHT, no_wrap=True, overflow=ft.TextOverflow.ELLIPSIS)
-    
-    # CORRECCIÓN: Aumentamos la altura de la fila a 70 para que el número no se corte
-    display_text = ft.Text(value="0", size=45, color="#FFFFFF", text_align=ft.TextAlign.RIGHT)
-    display_row = ft.Row(
-        [display_text],
+    # EL HISTORIAL AHORA TAMBIÉN TIENE SCROLL
+    linea_text = ft.Text(value="", size=18, color="#A0A0A0", text_align=ft.TextAlign.RIGHT, no_wrap=True)
+    linea_row = ft.Row(
+        [linea_text],
         alignment=ft.MainAxisAlignment.END,
-        scroll=ft.ScrollMode.AUTO, 
-        auto_scroll=True,          
-        height=70, # <--- ANTES ERA 60
-        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        scroll=ft.ScrollMode.AUTO,
+        auto_scroll=True,
+        height=25, # Altura fija para que no estire la caja
+    )
+    
+    display = ft.TextField(
+        value="0", text_align=ft.TextAlign.RIGHT,
+        text_style=ft.TextStyle(size=45), 
+        bgcolor="transparent", border=ft.InputBorder.NONE,
+        content_padding=0, read_only=True, multiline=False, 
+        height=70, 
+        text_vertical_align=ft.VerticalAlignment.CENTER,
     )
 
     def copiar_resultado(e):
-        page.set_clipboard(display_text.value)
+        page.set_clipboard(display.value)
         mostrar_mensaje("¡Resultado copiado!", 1500)
 
-    display_clickeable = ft.GestureDetector(content=display_row, on_tap=copiar_resultado)
+    display_clickeable = ft.GestureDetector(content=display, on_tap=copiar_resultado)
 
     def formatear_decimal(res):
         if res == 0: return "0"
@@ -177,40 +183,41 @@ def main(page: ft.Page):
         nonlocal memoria
         
         if btn == "C":
-            display_text.value = "0"; linea_text.value = ""
+            display.value = "0"; linea_text.value = ""
         elif btn == "⌫":
-            display_text.value = display_text.value[:-1] if len(display_text.value) > 1 else "0"
+            display.value = display.value[:-1] if len(display.value) > 1 else "0"
         elif btn == "=":
             try:
-                exp_o = display_text.value
+                exp_o = display.value
                 res = calcular(exp_o)
                 linea_text.value = exp_o + " ="
-                display_text.value = res
+                display.value = res
                 historial_operaciones.append(f"{exp_o} = {res}")
                 if len(historial_operaciones) > 20: historial_operaciones.pop(0)
             except Exception:
-                display_text.value = "Error"
+                display.value = "Error"
         elif btn == "1/x":
             try:
-                v = Decimal(display_text.value) if display_text.value not in ["Error", "0"] else Decimal("0")
+                v = Decimal(display.value) if display.value not in ["Error", "0"] else Decimal("0")
                 res = Decimal("1") / v
-                display_text.value = formatear_decimal(res)
+                display.value = formatear_decimal(res)
             except Exception:
-                display_text.value = "Error"
+                display.value = "Error"
         elif btn == "MC":
             memoria = Decimal("0")
         elif btn == "MR":
-            display_text.value = str(memoria)
+            display.value = str(memoria)
         elif btn == "M+":
-            try: memoria += Decimal(display_text.value)
+            try: memoria += Decimal(display.value)
             except: pass
         elif btn == "M-":
-            try: memoria -= Decimal(display_text.value)
+            try: memoria -= Decimal(display.value)
             except: pass
         else:
-            if display_text.value in ("0", "Error"): display_text.value = btn
-            else: display_text.value += btn
+            if display.value in ("0", "Error"): display.value = btn
+            else: display.value += btn
         
+        display.selection = ft.TextSelection(base_offset=len(display.value), extent_offset=len(display.value))
         page.update()
 
     # --- DISEÑO DINÁMICO ---
@@ -258,18 +265,16 @@ def main(page: ft.Page):
         bg_display = ft.Colors.with_opacity(0.4, ft.Colors.BLACK) if usar_fondo else ("#1C1C1C" if modo_oscuro else "#FFFFFF")
         borde_display = ft.Colors.with_opacity(0.5, ft.Colors.WHITE) if usar_fondo else ("#FFFFFF" if modo_oscuro else "#000000")
         linea_text.color = "#A0A0A0" if modo_oscuro else "#666666"
-        display_text.color = "#FFFFFF" if modo_oscuro or usar_fondo else "#000000"
+        display.text_style.color = "#FFFFFF" if modo_oscuro or usar_fondo else "#000000"
         
         return ft.Container(
             content=ft.Column(
-                [linea_text, display_clickeable], 
+                [linea_row, display_clickeable], # <--- Usamos linea_row
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN, 
                 horizontal_alignment=ft.CrossAxisAlignment.END, spacing=0,
             ),
             bgcolor=bg_display, border=ft.Border.all(2, borde_display),
-            border_radius=15, 
-            # CORRECCIÓN: Aumentamos el margen vertical a 15
-            padding=ft.Padding.symmetric(horizontal=15, vertical=15), 
+            border_radius=15, padding=ft.Padding.symmetric(horizontal=15, vertical=10),
             width=float("inf"),
             clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
         )
@@ -303,7 +308,7 @@ def main(page: ft.Page):
     def diseno_horizontal():
         page.controls.clear()
         cont_display = obtener_display()
-        cont_display.height = 90 # Aumentado ligeramente para dar más espacio
+        cont_display.height = 90 
         page.bgcolor = "#121212" if modo_oscuro else "#F5F5F5"
 
         grid = ft.Column(
