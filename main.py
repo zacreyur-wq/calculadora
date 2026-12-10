@@ -8,7 +8,7 @@ from decimal import Decimal, getcontext
 getcontext().prec = 28
 
 def main(page: ft.Page):
-    page.title = "Calculadora Cientifica Pro"
+    page.title = "Calculadora Cientifica"
     page.padding = 5 
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
     page.vertical_alignment = ft.MainAxisAlignment.CENTER
