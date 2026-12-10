@@ -1,4 +1,5 @@
 import flet as ft
+import flet_permission_handler as fph
 import math
 import re
 import base64
@@ -27,6 +28,18 @@ def main(page: ft.Page):
         snack.open = True
         page.update()
 
+    # --- CONFIGURACIÓN DE PERMISOS ---
+    ph = fph.PermissionHandler()
+    page.services.append(ph)
+
+    def pedir_permiso_y_abrir(e):
+        # Pedimos el permiso de Fotos nativo de Android
+        status = ph.request(fph.PermissionType.PHOTOS)
+        if status == fph.PermissionStatus.GRANTED:
+            file_picker.pick_files(allow_multiple=False, file_type=ft.FilePickerFileType.IMAGE)
+        else:
+            mostrar_mensaje("Permiso denegado. Ve a Ajustes > Aplicaciones > Calculadora y activa el permiso de Fotos.", 5000)
+
     # --- SELECTOR DE ARCHIVOS ---
     def al_seleccionar_imagen(e: ft.FilePickerResultEvent):
         nonlocal imagen_fondo_b64, usar_fondo
@@ -44,10 +57,8 @@ def main(page: ft.Page):
                     usar_fondo = True
                     actualizar_interfaz()
                     mostrar_mensaje("¡Imagen cargada con éxito!", 1500)
-                else:
-                    mostrar_mensaje("No se pudieron leer los datos de la imagen.", 3000)
             except Exception as ex:
-                mostrar_mensaje(f"Error: {ex}", 3000)
+                mostrar_mensaje(f"Error al cargar: {ex}", 3000)
 
     file_picker = ft.FilePicker(on_result=al_seleccionar_imagen)
     page.services.append(file_picker)
@@ -57,7 +68,7 @@ def main(page: ft.Page):
         def confirmar(e):
             dlg.open = False
             page.update()
-            file_picker.pick_files(allow_multiple=False, file_type=ft.FilePickerFileType.IMAGE)
+            pedir_permiso_y_abrir(e)
         
         def cancelar(e):
             dlg.open = False
@@ -113,22 +124,21 @@ def main(page: ft.Page):
     # --- LÓGICA DE LA CALCULADORA ---
     linea_text = ft.Text(value="", size=18, text_align=ft.TextAlign.RIGHT, no_wrap=True, overflow=ft.TextOverflow.ELLIPSIS)
     
-    # NUEVA CAJA DE TEXTO CON SCROLL AUTOMÁTICO NATIVO
-    display_text = ft.Text(value="0", size=45, color="#FFFFFF", text_align=ft.TextAlign.RIGHT)
-    display_row = ft.Row(
-        [display_text],
-        alignment=ft.MainAxisAlignment.END,
-        scroll=ft.ScrollMode.AUTO, # Desplazamiento horizontal
-        auto_scroll=True,          # Salta automáticamente al final
-        height=60,
-        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+    # VOLVEMOS AL TEXTFIELD CON EL TRUCO DEL CURSOR AL FINAL
+    display = ft.TextField(
+        value="0", text_align=ft.TextAlign.RIGHT,
+        text_style=ft.TextStyle(size=45), 
+        bgcolor="transparent", border=ft.InputBorder.NONE,
+        content_padding=0, read_only=True, multiline=False, 
+        height=60, 
+        text_vertical_align=ft.VerticalAlignment.CENTER,
     )
 
     def copiar_resultado(e):
-        page.set_clipboard(display_text.value)
+        page.set_clipboard(display.value)
         mostrar_mensaje("¡Resultado copiado!", 1500)
 
-    display_clickeable = ft.GestureDetector(content=display_row, on_tap=copiar_resultado)
+    display_clickeable = ft.GestureDetector(content=display, on_tap=copiar_resultado)
 
     def formatear_decimal(res):
         if res == 0: return "0"
@@ -164,40 +174,42 @@ def main(page: ft.Page):
         nonlocal memoria
         
         if btn == "C":
-            display_text.value = "0"; linea_text.value = ""
+            display.value = "0"; linea_text.value = ""
         elif btn == "⌫":
-            display_text.value = display_text.value[:-1] if len(display_text.value) > 1 else "0"
+            display.value = display.value[:-1] if len(display.value) > 1 else "0"
         elif btn == "=":
             try:
-                exp_o = display_text.value
+                exp_o = display.value
                 res = calcular(exp_o)
                 linea_text.value = exp_o + " ="
-                display_text.value = res
+                display.value = res
                 historial_operaciones.append(f"{exp_o} = {res}")
                 if len(historial_operaciones) > 20: historial_operaciones.pop(0)
             except Exception:
-                display_text.value = "Error"
+                display.value = "Error"
         elif btn == "1/x":
             try:
-                v = Decimal(display_text.value) if display_text.value not in ["Error", "0"] else Decimal("0")
+                v = Decimal(display.value) if display.value not in ["Error", "0"] else Decimal("0")
                 res = Decimal("1") / v
-                display_text.value = formatear_decimal(res)
+                display.value = formatear_decimal(res)
             except Exception:
-                display_text.value = "Error"
+                display.value = "Error"
         elif btn == "MC":
             memoria = Decimal("0")
         elif btn == "MR":
-            display_text.value = str(memoria)
+            display.value = str(memoria)
         elif btn == "M+":
-            try: memoria += Decimal(display_text.value)
+            try: memoria += Decimal(display.value)
             except: pass
         elif btn == "M-":
-            try: memoria -= Decimal(display_text.value)
+            try: memoria -= Decimal(display.value)
             except: pass
         else:
-            if display_text.value in ("0", "Error"): display_text.value = btn
-            else: display_text.value += btn
+            if display.value in ("0", "Error"): display.value = btn
+            else: display.value += btn
         
+        # El truco para que el scroll vaya siempre al final
+        display.selection = ft.TextSelection(base_offset=len(display.value), extent_offset=len(display.value))
         page.update()
 
     # --- DISEÑO DINÁMICO ---
@@ -245,7 +257,7 @@ def main(page: ft.Page):
         bg_display = ft.Colors.with_opacity(0.4, ft.Colors.BLACK) if usar_fondo else ("#1C1C1C" if modo_oscuro else "#FFFFFF")
         borde_display = ft.Colors.with_opacity(0.5, ft.Colors.WHITE) if usar_fondo else ("#FFFFFF" if modo_oscuro else "#000000")
         linea_text.color = "#A0A0A0" if modo_oscuro else "#666666"
-        display_text.color = "#FFFFFF" if modo_oscuro or usar_fondo else "#000000"
+        display.text_style.color = "#FFFFFF" if modo_oscuro or usar_fondo else "#000000"
         
         return ft.Container(
             content=ft.Column(
