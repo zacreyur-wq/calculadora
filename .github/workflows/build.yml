@@ -11,10 +11,10 @@ jobs:
       - name: Descargar codigo
         uses: actions/checkout@v4
 
-      - name: Configurar Python
+      - name: Configurar Python 3.14
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.14'
 
       - name: Instalar Flet y Permisos
         run: pip install flet flet-permission-handler
