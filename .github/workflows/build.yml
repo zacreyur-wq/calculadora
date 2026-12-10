@@ -16,8 +16,8 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Instalar Flet y Permisos
-        run: pip install flet flet-permission-handler
+      - name: Instalar Flet, Permisos y Pillow
+        run: pip install flet flet-permission-handler pillow
 
       - name: Compilar APK con Flet
         run: flet build apk --yes -vv
