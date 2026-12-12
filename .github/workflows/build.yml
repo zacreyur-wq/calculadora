@@ -12,6 +12,8 @@ jobs:
         run: pip install flet
       - name: Instalar Permiso
         run: pip install flet-permission-handler
+      - name: Instalar Pillow
+        run: pip install pillow
       - name: Compilar APK
         run: flet build apk --yes -vv
       - uses: actions/upload-artifact@v4
