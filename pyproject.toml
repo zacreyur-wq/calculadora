@@ -2,7 +2,7 @@
 name = "calculadora"
 version = "1.0.0"
 description = "Calculadora Cientifica"
-authors = [{name = "Márquez"}]
+authors = [{name = "Zacreyur"}]
 dependencies = ["flet", "flet-permission-handler"]
 
 [tool.flet]
