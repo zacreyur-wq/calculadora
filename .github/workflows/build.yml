@@ -1,33 +1,20 @@
 name: Build APK
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
-
+on: push
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Descargar codigo
-        uses: actions/checkout@v4
-
-      - name: Configurar Python 3.14
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
-
-      - name: Instalar Flet y Permisos
-        run: pip install flet flet-permission-handler
-
-      - name: Limpiar compilaciones anteriores
-        run: rm -rf build
-
-      - name: Compilar APK con Flet
+      - name: Instalar Flet
+        run: pip install flet
+      - name: Instalar Permiso
+        run: pip install flet-permission-handler
+      - name: Compilar APK
         run: flet build apk --yes -vv
-
-      - name: Subir APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: calculadora-apk
           path: build/apk/*.apk
-          if-no-files-found: error
