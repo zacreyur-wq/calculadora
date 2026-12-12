@@ -3,12 +3,14 @@ import flet_permission_handler as fph
 import math
 import re
 import base64
+import io
+from PIL import Image
 from decimal import Decimal, getcontext
 
 getcontext().prec = 28
 
 def main(page: ft.Page):
-    page.title = "Calculadora Cientifica"
+    page.title = "Calculadora Cientifica Pro"
     page.padding = 5 
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
     page.vertical_alignment = ft.MainAxisAlignment.CENTER
@@ -21,49 +23,51 @@ def main(page: ft.Page):
     usar_fondo = False
     en_horizontal = None
 
-    # --- MENSAJES ---
     def mostrar_mensaje(texto, duracion=2000):
         snack = ft.SnackBar(ft.Text(texto), duration=duracion)
         page.overlay.append(snack)
         snack.open = True
         page.update()
 
-    # --- CONFIGURACIÓN DE PERMISOS ---
+    # --- PERMISOS ---
     ph = fph.PermissionHandler()
     page.services.append(ph)
 
     def pedir_permiso_y_abrir(e):
-        # Pedimos el permiso nativo de Android
-        status = ph.request(fph.Permission.PHOTOS)
-        if status == fph.PermissionStatus.GRANTED:
-            file_picker.pick_files(allow_multiple=False, file_type=ft.FilePickerFileType.IMAGE)
-        else:
-            mostrar_mensaje("Permiso denegado. Ve a Ajustes > Aplicaciones > Calculadora y actívalo.", 5000)
+        try:
+            # Intenta pedir permiso a Android
+            ph.request(fph.Permission.PHOTOS)
+        except:
+            pass
+        # Pase lo que pase (si Android lo ignora o lo acepta), abrimos la galería
+        file_picker.pick_files(allow_multiple=False, file_type=ft.FilePickerFileType.IMAGE)
 
-    # --- SELECTOR DE IMAGEN ---
+    # --- SELECTOR DE IMAGEN (CON COMPRESIÓN) ---
     def al_seleccionar_imagen(e: ft.FilePickerResultEvent):
         nonlocal imagen_fondo_b64, usar_fondo
         if e.files and len(e.files) > 0:
-            # Avisamos al usuario que la foto se está procesando
-            mostrar_mensaje("Procesando imagen, espera un momento...", 3000)
+            mostrar_mensaje("Procesando imagen...", 2000)
             try:
                 archivo = e.files[0]
-                nombre = archivo.name or "imagen.jpg"
-                ext = nombre.split(".")[-1].lower() if "." in nombre else "jpeg"
-                mime = "jpeg" if ext in ["jpg", "jpeg"] else ext
                 
-                bytes_imagen = archivo.read()
+                # Abrimos la imagen y la hacemos pequeña (máximo 1080x1920)
+                # Esto evita que el celular se quede sin memoria y falle
+                img = Image.open(archivo.path)
+                img.thumbnail((1080, 1920), Image.Resampling.LANCZOS)
                 
-                if bytes_imagen:
-                    b64_str = base64.b64encode(bytes_imagen).decode("utf-8")
-                    imagen_fondo_b64 = f"data:image/{mime};base64,{b64_str}"
-                    usar_fondo = True
-                    actualizar_interfaz()
-                    mostrar_mensaje("¡Imagen cargada con éxito!", 1500)
-                else:
-                    mostrar_mensaje("No se pudo leer la foto.", 3000)
+                # La guardamos comprimida en memoria
+                buffer = io.BytesIO()
+                img.convert("RGB").save(buffer, format="JPEG", quality=85)
+                
+                # Convertimos a Base64 para Flet
+                b64_str = base64.b64encode(buffer.getvalue()).decode("utf-8")
+                imagen_fondo_b64 = f"data:image/jpeg;base64,{b64_str}"
+                usar_fondo = True
+                
+                actualizar_interfaz()
+                mostrar_mensaje("¡Imagen cargada!", 1500)
             except Exception as ex:
-                mostrar_mensaje(f"Error: {ex}", 4000)
+                mostrar_mensaje(f"Error al cargar: {ex}", 4000)
 
     file_picker = ft.FilePicker(on_result=al_seleccionar_imagen)
     page.services.append(file_picker)
