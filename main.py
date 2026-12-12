@@ -8,7 +8,7 @@ from decimal import Decimal, getcontext
 getcontext().prec = 28
 
 def main(page: ft.Page):
-    page.title = "Calculadora Cientifica"
+    page.title = "Calculadora Cientifica Pro"
     page.padding = 5 
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
     page.vertical_alignment = ft.MainAxisAlignment.CENTER
@@ -33,16 +33,19 @@ def main(page: ft.Page):
     page.services.append(ph)
 
     def pedir_permiso_y_abrir(e):
+        # Pedimos el permiso nativo de Android
         status = ph.request(fph.Permission.PHOTOS)
         if status == fph.PermissionStatus.GRANTED:
             file_picker.pick_files(allow_multiple=False, file_type=ft.FilePickerFileType.IMAGE)
         else:
-            mostrar_mensaje("Permiso denegado. Actívalo en Ajustes.", 4000)
+            mostrar_mensaje("Permiso denegado. Ve a Ajustes > Aplicaciones > Calculadora y actívalo.", 5000)
 
     # --- SELECTOR DE IMAGEN ---
     def al_seleccionar_imagen(e: ft.FilePickerResultEvent):
         nonlocal imagen_fondo_b64, usar_fondo
         if e.files and len(e.files) > 0:
+            # Avisamos al usuario que la foto se está procesando
+            mostrar_mensaje("Procesando imagen, espera un momento...", 3000)
             try:
                 archivo = e.files[0]
                 nombre = archivo.name or "imagen.jpg"
@@ -56,7 +59,9 @@ def main(page: ft.Page):
                     imagen_fondo_b64 = f"data:image/{mime};base64,{b64_str}"
                     usar_fondo = True
                     actualizar_interfaz()
-                    mostrar_mensaje("¡Imagen cargada!", 1500)
+                    mostrar_mensaje("¡Imagen cargada con éxito!", 1500)
+                else:
+                    mostrar_mensaje("No se pudo leer la foto.", 3000)
             except Exception as ex:
                 mostrar_mensaje(f"Error: {ex}", 4000)
 
