@@ -35,11 +35,9 @@ def main(page: ft.Page):
 
     def pedir_permiso_y_abrir(e):
         try:
-            # Intenta pedir permiso a Android
             ph.request(fph.Permission.PHOTOS)
         except:
             pass
-        # Pase lo que pase (si Android lo ignora o lo acepta), abrimos la galería
         file_picker.pick_files(allow_multiple=False, file_type=ft.FilePickerFileType.IMAGE)
 
     # --- SELECTOR DE IMAGEN (CON COMPRESIÓN) ---
@@ -50,16 +48,12 @@ def main(page: ft.Page):
             try:
                 archivo = e.files[0]
                 
-                # Abrimos la imagen y la hacemos pequeña (máximo 1080x1920)
-                # Esto evita que el celular se quede sin memoria y falle
                 img = Image.open(archivo.path)
                 img.thumbnail((1080, 1920), Image.Resampling.LANCZOS)
                 
-                # La guardamos comprimida en memoria
                 buffer = io.BytesIO()
                 img.convert("RGB").save(buffer, format="JPEG", quality=85)
                 
-                # Convertimos a Base64 para Flet
                 b64_str = base64.b64encode(buffer.getvalue()).decode("utf-8")
                 imagen_fondo_b64 = f"data:image/jpeg;base64,{b64_str}"
                 usar_fondo = True
@@ -109,13 +103,36 @@ def main(page: ft.Page):
 
     # --- LÓGICA DE LA CALCULADORA ---
     display = ft.TextField(
-        value="0", text_align=ft.TextAlign.RIGHT,
-        text_style=ft.TextStyle(size=45), 
-        bgcolor="transparent", border=ft.InputBorder.NONE,
-        content_padding=0, read_only=True, multiline=False, 
-        height=70, 
+        value="0",
+        text_align=ft.TextAlign.RIGHT,
+        text_style=ft.TextStyle(size=42, weight=ft.FontWeight.W_500),
+        bgcolor="transparent",
+        border=ft.InputBorder.NONE,
+        content_padding=ft.padding.symmetric(horizontal=8, vertical=0),
+        read_only=True,
+        multiline=False,
+        height=70,
         text_vertical_align=ft.VerticalAlignment.CENTER,
+        expand=True,
     )
+
+    def ajustar_tamano_display():
+        texto = display.value or "0"
+        # Contamos solo los caracteres visibles importantes
+        longitud = len(texto.replace(".", "").replace("-", "").replace("e", "").replace("+", "").replace(" ", ""))
+
+        if longitud <= 9:
+            size = 42
+        elif longitud <= 12:
+            size = 34
+        elif longitud <= 16:
+            size = 27
+        elif longitud <= 22:
+            size = 22
+        else:
+            size = 17
+
+        display.text_style.size = size
 
     def copiar_resultado(e):
         page.set_clipboard(display.value)
@@ -187,10 +204,17 @@ def main(page: ft.Page):
             try: memoria -= Decimal(display.value)
             except: pass
         else:
-            if display.value in ("0", "Error"): display.value = btn
-            else: display.value += btn
+            if display.value in ("0", "Error"):
+                display.value = btn
+            else:
+                display.value += btn
         
-        display.selection = ft.TextSelection(base_offset=len(display.value), extent_offset=len(display.value))
+        # Ajuste de tamaño + cursor al final
+        ajustar_tamano_display()
+        display.selection = ft.TextSelection(
+            base_offset=len(display.value),
+            extent_offset=len(display.value)
+        )
         page.update()
 
     # --- DISEÑO DINÁMICO ---
@@ -317,8 +341,11 @@ def main(page: ft.Page):
         page.update()
 
     def actualizar_interfaz():
-        if en_horizontal: diseno_horizontal()
-        else: diseno_vertical()
+        if en_horizontal:
+            diseno_horizontal()
+        else:
+            diseno_vertical()
+        ajustar_tamano_display()
 
     def al_redimensionar(e):
         nonlocal en_horizontal
