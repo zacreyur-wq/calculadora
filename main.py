@@ -4,6 +4,7 @@ import math
 import re
 import base64
 import io
+import os
 from PIL import Image
 from decimal import Decimal, getcontext
 
@@ -34,43 +35,156 @@ def main(page: ft.Page):
     ph = fph.PermissionHandler()
     page.services.append(ph)
 
-    def pedir_permiso_y_abrir(e):
-        try:
-            ph.request(fph.Permission.PHOTOS)
-        except Exception:
-            pass
-        # Abrimos la galería igualmente (el selector moderno no requiere permiso)
-        file_picker.pick_files(allow_multiple=False, file_type=ft.FilePickerFileType.IMAGE)
+    # --- ACCESO DIRECTO A LA GALERÍA (SIN FILEPICKER) ---
+    def buscar_fotos_en_galeria():
+        bases = []
+        for b in [os.environ.get("EXTERNAL_STORAGE"), "/storage/emulated/0", "/sdcard"]:
+            if b and os.path.exists(b) and b not in bases:
+                bases.append(b)
 
-    # --- SELECTOR DE IMAGEN (LECTURA DE BYTES + COMPRESIÓN) ---
-    def al_seleccionar_imagen(e: ft.FilePickerResultEvent):
-        nonlocal imagen_fondo_b64, usar_fondo
-        if e.files and len(e.files) > 0:
-            mostrar_mensaje("Procesando imagen...", 2000)
+        subcarpetas = [
+            "DCIM", "DCIM/Camera", "Pictures", "Pictures/Screenshots",
+            "Screenshots", "Download", "Downloads"
+        ]
+        exts = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
+        encontradas = []
+        vistas = set()
+
+        def agregar_archivo(full):
             try:
-                archivo = e.files[0]
-                bytes_imagen = archivo.read()
-                if not bytes_imagen:
-                    mostrar_mensaje("No se pudo leer la imagen.", 3000)
+                real = os.path.realpath(full)
+                if real in vistas:
                     return
+                vistas.add(real)
+                encontradas.append((os.path.getmtime(full), full))
+            except Exception:
+                pass
 
-                # Abrimos desde memoria (no desde path, que en Android falla)
-                img = Image.open(io.BytesIO(bytes_imagen))
-                img.thumbnail((1080, 1920), Image.Resampling.LANCZOS)
+        # 1. Buscar primero en carpetas típicas
+        for base in bases:
+            for sub in subcarpetas:
+                ruta = os.path.join(base, sub)
+                if not os.path.exists(ruta):
+                    continue
+                for root, dirs, files in os.walk(ruta):
+                    dirs[:] = [d for d in dirs if not d.startswith(".") and d != "Android"]
+                    for f in files:
+                        if f.lower().endswith(exts):
+                            agregar_archivo(os.path.join(root, f))
 
-                buffer = io.BytesIO()
-                img.convert("RGB").save(buffer, format="JPEG", quality=85)
-                b64_str = base64.b64encode(buffer.getvalue()).decode("utf-8")
+        # 2. Si no encuentra nada, recorrer toda la memoria externa saltando Android/data
+        if not encontradas:
+            for base in bases:
+                try:
+                    for root, dirs, files in os.walk(base):
+                        dirs[:] = [d for d in dirs if d not in ("Android", ".thumbnails", ".cache") and not d.startswith(".")]
+                        for f in files:
+                            if f.lower().endswith(exts):
+                                agregar_archivo(os.path.join(root, f))
+                                if len(encontradas) >= 60:
+                                    break
+                        if len(encontradas) >= 60:
+                            break
+                except Exception:
+                    pass
 
-                imagen_fondo_b64 = b64_str
-                usar_fondo = True
-                actualizar_interfaz()
-                mostrar_mensaje("¡Imagen cargada!", 1500)
+        encontradas.sort(key=lambda x: x[0], reverse=True)
+        return [ruta for _, ruta in encontradas[:40]]
+
+    def crear_miniatura_b64(ruta):
+        with open(ruta, "rb") as f:
+            img = Image.open(io.BytesIO(f.read()))
+            img.thumbnail((120, 120), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            img.convert("RGB").save(buf, format="JPEG", quality=70)
+            return base64.b64encode(buf.getvalue()).decode("utf-8")
+
+    def cargar_fondo_desde_ruta(ruta):
+        nonlocal imagen_fondo_b64, usar_fondo
+        try:
+            with open(ruta, "rb") as f:
+                bytes_img = f.read()
+            img = Image.open(io.BytesIO(bytes_img))
+            img.thumbnail((1080, 1920), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            img.convert("RGB").save(buf, format="JPEG", quality=85)
+            imagen_fondo_b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+            usar_fondo = True
+            actualizar_interfaz()
+            mostrar_mensaje("¡Imagen cargada!", 1500)
+        except Exception as ex:
+            mostrar_mensaje(f"Error al cargar foto: {ex}", 4000)
+
+    def abrir_dialogo_galeria(fotos):
+        if not fotos:
+            mostrar_mensaje("No se encontraron fotos en la galería.", 3500)
+            return
+
+        controles = []
+        for ruta in fotos:
+            try:
+                thumb = crear_miniatura_b64(ruta)
+                controles.append(
+                    ft.GestureDetector(
+                        on_tap=lambda e, r=ruta: seleccionar_foto_galeria(r, dlg),
+                        content=ft.Container(
+                            width=85,
+                            height=85,
+                            border_radius=8,
+                            clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+                            content=ft.Image(src_base64=thumb, fit=ft.ImageFit.COVER, width=85, height=85),
+                        ),
+                    )
+                )
+            except Exception:
+                pass
+
+        dlg = ft.AlertDialog(
+            title=ft.Text("Elige una foto de tu galería"),
+            content=ft.Container(
+                width=300,
+                height=380,
+                content=ft.Column(
+                    [ft.Row(controls=controles, wrap=True, spacing=8, run_spacing=8)],
+                    scroll=ft.ScrollMode.AUTO,
+                ),
+            ),
+            actions=[ft.TextButton("Cerrar", on_click=lambda e: cerrar_dlg(dlg))],
+        )
+        page.overlay.append(dlg)
+        dlg.open = True
+        page.update()
+
+    def seleccionar_foto_galeria(ruta, dlg):
+        dlg.open = False
+        page.update()
+        cargar_fondo_desde_ruta(ruta)
+
+    def cerrar_dlg(dlg):
+        dlg.open = False
+        page.update()
+
+    # --- BOTÓN DE IMAGEN: PIDE PERMISO Y MUESTRA GALERÍA DIRECTA ---
+    async def abrir_galeria_con_permiso(e):
+        estado = None
+        try:
+            estado = await ph.status(fph.Permission.PHOTOS)
+        except Exception:
+            estado = None
+
+        if estado != fph.PermissionStatus.GRANTED:
+            try:
+                estado = await ph.request(fph.Permission.PHOTOS)
             except Exception as ex:
-                mostrar_mensaje(f"Error: {ex}", 4000)
+                mostrar_mensaje(f"Error pidiendo permiso: {ex}", 4000)
+                return
 
-    file_picker = ft.FilePicker(on_result=al_seleccionar_imagen)
-    page.services.append(file_picker)
+        if estado == fph.PermissionStatus.GRANTED:
+            mostrar_mensaje("Buscando fotos...", 1200)
+            fotos = buscar_fotos_en_galeria()
+            abrir_dialogo_galeria(fotos)
+        else:
+            mostrar_mensaje("Permiso denegado. Actívalo en Ajustes > Permisos > Fotos y videos.", 4000)
 
     def quitar_fondo(e):
         nonlocal usar_fondo, imagen_fondo_b64
@@ -93,21 +207,16 @@ def main(page: ft.Page):
                 [ft.Text(op, size=18, color="#E0E0E0" if modo_oscuro else "#333333") for op in reversed(historial_operaciones)],
                 scroll=ft.ScrollMode.AUTO, height=300
             )
-
         dlg_hist = ft.AlertDialog(
             title=ft.Text("Historial de Operaciones"),
             content=contenido,
-            actions=[ft.TextButton("Cerrar", on_click=lambda e: fechar_dlg(dlg_hist))],
+            actions=[ft.TextButton("Cerrar", on_click=lambda e: cerrar_dlg(dlg_hist))],
         )
         page.overlay.append(dlg_hist)
         dlg_hist.open = True
         page.update()
 
-    def fechar_dlg(dlg):
-        dlg.open = False
-        page.update()
-
-    # --- PANTALLA PRINCIPAL CON AUTO-SCROLL REAL ---
+    # --- PANTALLA PRINCIPAL (MANTENIDO IGUAL: AUTO-SCROLL CON ROW) ---
     display_text = ft.Text(value="0", size=45, color="#FFFFFF", text_align=ft.TextAlign.RIGHT, no_wrap=True)
     display_row = ft.Row(
         controls=[display_text],
@@ -115,7 +224,7 @@ def main(page: ft.Page):
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
         scroll=ft.ScrollMode.AUTO,
         auto_scroll=True,
-        height=75,  # altura suficiente para que no se corte el número
+        height=75,
     )
 
     def copiar_resultado(e):
@@ -188,15 +297,11 @@ def main(page: ft.Page):
         elif btn == "MR":
             display_text.value = str(memoria)
         elif btn == "M+":
-            try:
-                memoria += Decimal(display_text.value)
-            except Exception:
-                pass
+            try: memoria += Decimal(display_text.value)
+            except Exception: pass
         elif btn == "M-":
-            try:
-                memoria -= Decimal(display_text.value)
-            except Exception:
-                pass
+            try: memoria -= Decimal(display_text.value)
+            except Exception: pass
         else:
             if display_text.value in ("0", "Error"):
                 display_text.value = btn
@@ -240,7 +345,7 @@ def main(page: ft.Page):
     icon_color = "white" if modo_oscuro else "black"
 
     barra_superior = ft.Row([
-        ft.IconButton(icon=ft.Icons.IMAGE, icon_color=icon_color, tooltip="Poner imagen", on_click=pedir_permiso_y_abrir),
+        ft.IconButton(icon=ft.Icons.IMAGE, icon_color=icon_color, tooltip="Poner imagen", on_click=abrir_galeria_con_permiso),
         ft.IconButton(icon=ft.Icons.DELETE_OUTLINE, icon_color="red" if usar_fondo else "#888888", tooltip="Quitar imagen", on_click=quitar_fondo),
         ft.IconButton(icon=ft.Icons.HISTORY, icon_color=icon_color, tooltip="Historial", on_click=mostrar_historial),
         ft.IconButton(icon=ft.Icons.LIGHT_MODE if modo_oscuro else ft.Icons.DARK_MODE, icon_color=icon_color, tooltip="Modo", on_click=alternar_modo),
@@ -315,7 +420,6 @@ def main(page: ft.Page):
 
     def aplicar_fondo(columna):
         if usar_fondo and imagen_fondo_b64:
-            # Fondo con ft.Image(src_base64=...) + capa oscura para legibilidad
             fondo = ft.Stack(
                 controls=[
                     ft.Image(src_base64=imagen_fondo_b64, fit=ft.ImageFit.COVER, expand=True),
