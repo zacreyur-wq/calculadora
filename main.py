@@ -462,4 +462,46 @@ def main(page: ft.Page):
                         boton("0", alto=42), boton(".", alto=42), boton("π", "cien", 42), boton("1/x", "cien", 42), boton("%", "op", 42)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
             ],
             alignment=ft.MainAxisAlignment.SPACE_EVENLY,
-  
+horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            expand=True,
+        )
+
+        columna = ft.Column([barra_superior, cont_display, grid], spacing=4, expand=True)
+        aplicar_fondo(columna)
+
+    def aplicar_fondo(columna):
+        if usar_fondo and imagen_fondo_b64:
+            fondo = ft.Stack(
+                controls=[
+                    ft.Image(src_base64=imagen_fondo_b64, fit=ft.ImageFit.COVER, expand=True),
+                    ft.Container(bgcolor=ft.Colors.with_opacity(0.5, "#000000"), expand=True),
+                ],
+                expand=True,
+            )
+            page.add(ft.Stack([fondo, ft.SafeArea(content=columna, expand=True)], expand=True))
+        else:
+            page.add(ft.SafeArea(content=columna, expand=True))
+        page.update()
+
+    def actualizar_interfaz():
+        if en_horizontal:
+            diseno_horizontal()
+        else:
+            diseno_vertical()
+
+    def al_redimensionar(e):
+        nonlocal en_horizontal
+        w = page.window.width or page.width
+        h = page.window.height or page.height
+        if w and h:
+            es_ahora_horizontal = w > h
+            if es_ahora_horizontal != en_horizontal:
+                en_horizontal = es_ahora_horizontal
+                actualizar_interfaz()
+
+    page.on_resize = al_redimensionar
+
+    en_horizontal = (page.window.width or page.width) > (page.window.height or page.height)
+    actualizar_interfaz()
+
+ft.run(main)
