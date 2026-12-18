@@ -5,7 +5,7 @@ import re
 import base64
 import io
 import os
-from PIL import Image
+from PIL import Image, ImageOps
 from decimal import Decimal, getcontext
 
 getcontext().prec = 28
@@ -35,7 +35,13 @@ def main(page: ft.Page):
     ph = fph.PermissionHandler()
     page.services.append(ph)
 
-    # --- ACCESO DIRECTO A LA GALERÍA (SIN FILEPICKER) ---
+    async def abrir_ajustes_app():
+        try:
+            await ph.open_app_settings()
+        except Exception as ex:
+            mostrar_mensaje(f"No se pudo abrir Ajustes: {ex}", 3000)
+
+    # --- GALERÍA DIRECTA ---
     def buscar_fotos_en_galeria():
         bases = []
         for b in [os.environ.get("EXTERNAL_STORAGE"), "/storage/emulated/0", "/sdcard"]:
@@ -44,7 +50,10 @@ def main(page: ft.Page):
 
         subcarpetas = [
             "DCIM", "DCIM/Camera", "Pictures", "Pictures/Screenshots",
-            "Screenshots", "Download", "Downloads"
+            "Screenshots", "Download", "Downloads",
+            "WhatsApp/Media/WhatsApp Images",
+            "Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images",
+            "Android/media/org.telegram.messenger/Telegram/Telegram Images",
         ]
         exts = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
         encontradas = []
@@ -60,24 +69,25 @@ def main(page: ft.Page):
             except Exception:
                 pass
 
-        # 1. Buscar primero en carpetas típicas
         for base in bases:
             for sub in subcarpetas:
                 ruta = os.path.join(base, sub)
                 if not os.path.exists(ruta):
                     continue
-                for root, dirs, files in os.walk(ruta):
-                    dirs[:] = [d for d in dirs if not d.startswith(".") and d != "Android"]
-                    for f in files:
-                        if f.lower().endswith(exts):
-                            agregar_archivo(os.path.join(root, f))
+                try:
+                    for root, dirs, files in os.walk(ruta):
+                        dirs[:] = [d for d in dirs if not d.startswith(".")]
+                        for f in files:
+                            if f.lower().endswith(exts):
+                                agregar_archivo(os.path.join(root, f))
+                except Exception:
+                    pass
 
-        # 2. Si no encuentra nada, recorrer toda la memoria externa saltando Android/data
         if not encontradas:
             for base in bases:
                 try:
                     for root, dirs, files in os.walk(base):
-                        dirs[:] = [d for d in dirs if d not in ("Android", ".thumbnails", ".cache") and not d.startswith(".")]
+                        dirs[:] = [d for d in dirs if d not in (".thumbnails", ".cache") and not d.startswith(".")]
                         for f in files:
                             if f.lower().endswith(exts):
                                 agregar_archivo(os.path.join(root, f))
@@ -94,6 +104,7 @@ def main(page: ft.Page):
     def crear_miniatura_b64(ruta):
         with open(ruta, "rb") as f:
             img = Image.open(io.BytesIO(f.read()))
+            img = ImageOps.exif_transpose(img)
             img.thumbnail((120, 120), Image.Resampling.LANCZOS)
             buf = io.BytesIO()
             img.convert("RGB").save(buf, format="JPEG", quality=70)
@@ -105,6 +116,7 @@ def main(page: ft.Page):
             with open(ruta, "rb") as f:
                 bytes_img = f.read()
             img = Image.open(io.BytesIO(bytes_img))
+            img = ImageOps.exif_transpose(img)
             img.thumbnail((1080, 1920), Image.Resampling.LANCZOS)
             buf = io.BytesIO()
             img.convert("RGB").save(buf, format="JPEG", quality=85)
@@ -117,10 +129,25 @@ def main(page: ft.Page):
 
     def abrir_dialogo_galeria(fotos):
         if not fotos:
-            mostrar_mensaje("No se encontraron fotos en la galería.", 3500)
+            dlg_vacio = ft.AlertDialog(
+                title=ft.Text("No se encontraron fotos"),
+                content=ft.Text(
+                    "No se pudieron listar fotos en la galería.\n\n"
+                    "Ve a Ajustes > Aplicaciones > Calculadora > Permisos y activa "
+                    "'Archivos y medios' o 'Acceso a todos los archivos'."
+                ),
+                actions=[
+                    ft.TextButton("Abrir Ajustes", on_click=lambda e: page.run_task(abrir_ajustes_app)),
+                    ft.TextButton("Cerrar", on_click=lambda e: cerrar_dlg(dlg_vacio)),
+                ],
+            )
+            page.overlay.append(dlg_vacio)
+            dlg_vacio.open = True
+            page.update()
             return
 
         controles = []
+        errores = []
         for ruta in fotos:
             try:
                 thumb = crear_miniatura_b64(ruta)
@@ -136,19 +163,35 @@ def main(page: ft.Page):
                         ),
                     )
                 )
-            except Exception:
-                pass
+            except Exception as ex:
+                errores.append(f"{os.path.basename(ruta)}: {ex}")
 
-        dlg = ft.AlertDialog(
-            title=ft.Text("Elige una foto de tu galería"),
-            content=ft.Container(
+        if not controles:
+            detalle = errores[0] if errores else "Error desconocido"
+            contenido = ft.Column(
+                controls=[
+                    ft.Text(
+                        f"Se encontraron {len(fotos)} fotos, pero Android bloqueó su lectura.\n\n"
+                        f"Detalle: {detalle}\n\n"
+                        "Activa 'Acceso a todos los archivos' en Ajustes de la app."
+                    ),
+                    ft.TextButton("Abrir Ajustes", on_click=lambda e: page.run_task(abrir_ajustes_app)),
+                ],
+                spacing=10,
+            )
+        else:
+            contenido = ft.Container(
                 width=300,
                 height=380,
                 content=ft.Column(
                     [ft.Row(controls=controles, wrap=True, spacing=8, run_spacing=8)],
                     scroll=ft.ScrollMode.AUTO,
                 ),
-            ),
+            )
+
+        dlg = ft.AlertDialog(
+            title=ft.Text("Elige una foto de tu galería"),
+            content=contenido,
             actions=[ft.TextButton("Cerrar", on_click=lambda e: cerrar_dlg(dlg))],
         )
         page.overlay.append(dlg)
@@ -164,7 +207,6 @@ def main(page: ft.Page):
         dlg.open = False
         page.update()
 
-    # --- BOTÓN DE IMAGEN: PIDE PERMISO Y MUESTRA GALERÍA DIRECTA ---
     async def abrir_galeria_con_permiso(e):
         estado = None
         try:
@@ -178,6 +220,15 @@ def main(page: ft.Page):
             except Exception as ex:
                 mostrar_mensaje(f"Error pidiendo permiso: {ex}", 4000)
                 return
+
+        # Intentar pedir MANAGE_EXTERNAL_STORAGE si existe en la librería
+        try:
+            if hasattr(fph.Permission, "MANAGE_EXTERNAL_STORAGE"):
+                est_all = await ph.status(fph.Permission.MANAGE_EXTERNAL_STORAGE)
+                if est_all != fph.PermissionStatus.GRANTED:
+                    await ph.request(fph.Permission.MANAGE_EXTERNAL_STORAGE)
+        except Exception:
+            pass
 
         if estado == fph.PermissionStatus.GRANTED:
             mostrar_mensaje("Buscando fotos...", 1200)
@@ -216,7 +267,7 @@ def main(page: ft.Page):
         dlg_hist.open = True
         page.update()
 
-    # --- PANTALLA PRINCIPAL (MANTENIDO IGUAL: AUTO-SCROLL CON ROW) ---
+    # --- PANTALLA PRINCIPAL (MANTENIDO IGUAL) ---
     display_text = ft.Text(value="0", size=45, color="#FFFFFF", text_align=ft.TextAlign.RIGHT, no_wrap=True)
     display_row = ft.Row(
         controls=[display_text],
@@ -411,46 +462,4 @@ def main(page: ft.Page):
                         boton("0", alto=42), boton(".", alto=42), boton("π", "cien", 42), boton("1/x", "cien", 42), boton("%", "op", 42)], alignment=ft.MainAxisAlignment.CENTER, spacing=4),
             ],
             alignment=ft.MainAxisAlignment.SPACE_EVENLY,
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            expand=True,
-        )
-
-        columna = ft.Column([barra_superior, cont_display, grid], spacing=4, expand=True)
-        aplicar_fondo(columna)
-
-    def aplicar_fondo(columna):
-        if usar_fondo and imagen_fondo_b64:
-            fondo = ft.Stack(
-                controls=[
-                    ft.Image(src_base64=imagen_fondo_b64, fit=ft.ImageFit.COVER, expand=True),
-                    ft.Container(bgcolor=ft.Colors.with_opacity(0.5, "#000000"), expand=True),
-                ],
-                expand=True,
-            )
-            page.add(ft.Stack([fondo, ft.SafeArea(content=columna, expand=True)], expand=True))
-        else:
-            page.add(ft.SafeArea(content=columna, expand=True))
-        page.update()
-
-    def actualizar_interfaz():
-        if en_horizontal:
-            diseno_horizontal()
-        else:
-            diseno_vertical()
-
-    def al_redimensionar(e):
-        nonlocal en_horizontal
-        w = page.window.width or page.width
-        h = page.window.height or page.height
-        if w and h:
-            es_ahora_horizontal = w > h
-            if es_ahora_horizontal != en_horizontal:
-                en_horizontal = es_ahora_horizontal
-                actualizar_interfaz()
-
-    page.on_resize = al_redimensionar
-
-    en_horizontal = (page.window.width or page.width) > (page.window.height or page.height)
-    actualizar_interfaz()
-
-ft.run(main)
+  
